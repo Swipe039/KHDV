@@ -1,0 +1,48 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173e33">
+  <title>{% block title %}Tổng quan{% endblock %} | Bãi xe sinh viên</title>
+  <link rel="stylesheet" href="{% static 'parking/dashboard.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Đến nội dung</a>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="{% url 'sample_data' %}">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span class="brand-copy"><strong>Bãi xe sinh viên</strong><small>Đồ án KHDV</small></span>
+      </a>
+
+      <nav class="navigation" aria-label="Điều hướng chính">
+        {% with current=request.resolver_match.url_name %}
+          <a class="nav-link{% if current == 'sample_data' %} is-current{% endif %}" href="{% url 'sample_data' %}"{% if current == 'sample_data' %} aria-current="page"{% endif %}>
+            <span class="icon icon-grid" aria-hidden="true"></span>Tổng quan
+          </a>
+          <a class="nav-link{% if current == 'student_list' %} is-current{% endif %}" href="{% url 'student_list' %}"{% if current == 'student_list' %} aria-current="page"{% endif %}>
+            <span class="icon icon-people" aria-hidden="true"></span>Sinh viên
+          </a>
+        {% endwith %}
+      </nav>
+
+      <div class="sidebar-note">
+        <span class="sidebar-note-label"><span class="source-dot" aria-hidden="true"></span>Nguồn dữ liệu</span>
+        <small>Thời khóa biểu và đăng ký gửi xe</small>
+      </div>
+    </aside>
+
+    <div class="app-content">
+      <header class="topbar">
+        <p class="breadcrumb"><span>Bãi xe</span><span aria-hidden="true">/</span><strong>{% block page_label %}Tổng quan{% endblock %}</strong></p>
+        <span class="sample-pill"><span class="source-dot" aria-hidden="true"></span>Dữ liệu mẫu</span>
+      </header>
+      <main class="main-content" id="main-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+</body>
+</html>
