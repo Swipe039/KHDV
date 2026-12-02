@@ -92,5 +92,10 @@ def test_metrics_agree_with_solve_result(case):
 
 def test_format_has_one_line_per_group():
     text = format_metrics(compute_metrics(small_input(), {"X1": "granted", "X2": "granted", "Y1": "denied"}))
-    assert len(text.splitlines()) == 6
+    assert len(text.splitlines()) == 7
     assert "feasible=True" in text
+
+
+def test_grant_rate_by_requests():
+    metrics = compute_metrics(small_input(), {"X1": "granted", "X2": "granted", "Y1": "denied"})
+    assert metrics.grant_rate_by_requests == {1: pytest.approx(0.0), 2: pytest.approx(1.0)}

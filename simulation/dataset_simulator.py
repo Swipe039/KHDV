@@ -29,6 +29,7 @@ def main():
     config = replace(
         default_args,
         sessions_per_day = args.sessions_per_day,
+        motorbike_usage_rate=args.motorbike_usage_rate,
         register_rate=args.register_rate,
         sparse_rate=args.sparse_rate,
         days_weights_distribution=args.days_weights,

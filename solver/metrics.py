@@ -18,6 +18,7 @@ class SolveMetrics:
     peak_occupancy: int
     feasible: bool
     grant_rate_by_length: dict[int, float]
+    grant_rate_by_requests: dict[int, float]
 
 
 def student_totals(blocks, granted_ids):
@@ -58,6 +59,18 @@ def grant_rates_by_length(blocks, granted_ids):
     return {length: granted[length] / requested[length] for length in sorted(requested)}
 
 
+def grant_rates_by_requested(totals):
+    requested_sum = Counter()
+    granted_sum = Counter()
+    for requested, granted in totals.values():
+        requested_sum[requested] += requested
+        granted_sum[requested] += granted
+    return {
+        requested: granted_sum[requested] / requested_sum[requested]
+        for requested in sorted(requested_sum)
+    }
+
+
 def compute_metrics(solve_input, status):
     blocks = solve_input.blocks
     capacity = solve_input.capacity
@@ -96,6 +109,7 @@ def compute_metrics(solve_input, status):
         peak_occupancy=peak,
         feasible=peak <= capacity,
         grant_rate_by_length=grant_rates_by_length(blocks, granted_ids),
+        grant_rate_by_requests=grant_rates_by_requested(totals),
     )
 
 
@@ -104,6 +118,9 @@ def format_metrics(metrics):
         f"{length}:{rate:.3f}" for length, rate in metrics.grant_rate_by_length.items()
     )
     granted_share = metrics.granted_blocks / max(metrics.total_blocks, 1)
+    request_rates = " ".join(
+        f"{count}:{rate:.3f}" for count, rate in metrics.grant_rate_by_requests.items()
+    )
     lines = [
         (
             f"blocks granted={metrics.granted_blocks}/{metrics.total_blocks} "
@@ -124,5 +141,6 @@ def format_metrics(metrics):
             f"peak={metrics.peak_occupancy} feasible={metrics.feasible}"
         ),
         f"grant_rate_by_length={rates}",
+        f"grant_rate_by_requests={request_rates}",
     ]
     return "\n".join(lines)
