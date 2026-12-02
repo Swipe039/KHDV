@@ -1,52 +1,154 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dữ liệu mẫu gửi xe</title>
-</head>
-<body>
-  <h1>Dữ liệu mẫu gửi xe</h1>
-  <p>Nguồn dữ liệu: data/samples/timetable.csv và data/samples/requests.csv.</p>
-  <p>{{ student_count }} sinh viên; {{ registered_count }} block đã đăng ký đi xe máy.</p>
+{% extends 'parking/base.html' %}
 
-  <nav aria-label="Các bảng dữ liệu mẫu">
-    <ul>
-      {% for table in tables %}
-        <li><a href="#{{ table.name }}">{{ table.title }} ({{ table.count }} dòng)</a></li>
-      {% endfor %}
-    </ul>
-    <p><a href="{% url 'student_list' %}">Xem danh sách sinh viên trong dữ liệu mẫu</a></p>
-  </nav>
+{% block content %}
+  <section class="hero" aria-labelledby="overview-title">
+    <div class="hero-copy">
+      <h1 id="overview-title">Tổng quan gửi xe</h1>
+      <p>Theo dõi lịch học và nhu cầu gửi xe của sinh viên trong tuần.</p>
+      <a class="button button-hero" href="#du-lieu">Xem chi tiết <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="parking-illustration" aria-hidden="true">
+      <div class="lot lot-back"></div>
+      <div class="lot lot-front"></div>
+      <div class="parking-sign">P</div>
+    </div>
+  </section>
 
-  {% for table in tables %}
-    <section id="{{ table.name }}">
-      <h2>{{ table.title }} — {{ table.count }} dòng</h2>
+  <dl class="stats-grid" aria-label="Số liệu tổng quan">
+    <div class="stat-card">
+      <dt><span class="stat-icon tint-green" aria-hidden="true"><span class="icon icon-people"></span></span>Sinh viên</dt>
+      <dd>{{ student_count }}</dd>
+    </div>
+    <div class="stat-card">
+      <dt><span class="stat-icon tint-blue" aria-hidden="true"><span class="icon icon-calendar"></span></span>Lượt học</dt>
+      <dd>{{ timetable_count }}</dd>
+    </div>
+    <div class="stat-card">
+      <dt><span class="stat-icon tint-sand" aria-hidden="true"><span class="icon icon-layers"></span></span>Block học</dt>
+      <dd>{{ block_count }}</dd>
+    </div>
+    <div class="stat-card">
+      <dt><span class="stat-icon tint-green" aria-hidden="true"><span class="icon icon-check"></span></span>Block đăng ký</dt>
+      <dd>{{ registered_count }}</dd>
+    </div>
+  </dl>
 
-      <table border="1" cellpadding="6">
-        <caption>{{ table.source }}</caption>
-        <thead>
-          <tr>
-            {% for column in table.columns %}
-              <th scope="col">{{ column }}</th>
-            {% endfor %}
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in table.rows %}
-            <tr>
-              {% for value in row %}
-                <td>{{ value }}</td>
-              {% endfor %}
-            </tr>
-          {% empty %}
-            <tr>
-              <td colspan="{{ table.columns|length }}">Chưa có dữ liệu.</td>
-            </tr>
+  <div class="charts-grid">
+    <section class="panel chart-panel" aria-labelledby="week-title">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title" id="week-title">Lịch học trong tuần</h2>
+          <p class="panel-caption">Số lượt học theo ngày</p>
+        </div>
+        <span class="chart-tag"><span class="legend-dot"></span>Lượt học</span>
+      </div>
+
+      {% if week %}
+        <ul class="week-chart" aria-label="Lượt học theo từng ngày">
+          {% for day in week %}
+            <li class="chart-column{% if day.is_peak %} is-peak{% endif %}" style="--bar-height: {{ day.height }}%">
+              <div class="bar-area">
+                <div class="chart-bar" aria-hidden="true"></div>
+                <span class="chart-value">{{ day.count }}</span>
+              </div>
+              <span class="chart-day">{{ day.label }}</span>
+            </li>
           {% endfor %}
-        </tbody>
-      </table>
+        </ul>
+      {% else %}
+        <p class="empty-state">Chưa có lượt học trong dữ liệu mẫu.</p>
+      {% endif %}
     </section>
-  {% endfor %}
-</body>
-</html>
+
+    <section class="panel chart-panel registration-panel" aria-labelledby="registration-title">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title" id="registration-title">Nhu cầu gửi xe</h2>
+          <p class="panel-caption">Tỷ lệ block có đăng ký đi xe máy</p>
+        </div>
+      </div>
+      {% if block_count %}
+        <div class="registration-chart">
+          <div class="donut" style="--share: {{ registration_rate }}%" aria-label="{{ registration_rate }} phần trăm block có đăng ký" role="img">
+            <div class="donut-center" aria-hidden="true">
+              <strong>{{ registration_rate }}%</strong>
+              <span>đăng ký</span>
+            </div>
+          </div>
+          <dl class="chart-legend">
+            <div><dt><span class="legend-dot"></span>Có đăng ký</dt><dd>{{ registered_count }}</dd></div>
+            <div><dt><span class="legend-dot legend-empty"></span>Chưa đăng ký</dt><dd>{{ unregistered_count }}</dd></div>
+          </dl>
+        </div>
+      {% else %}
+        <p class="empty-state">Chưa có block trong dữ liệu mẫu.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="panel records-panel" id="du-lieu" aria-labelledby="records-title">
+    <header class="panel-header">
+      <div>
+        <h2 class="panel-title" id="records-title">Chi tiết dữ liệu</h2>
+        <p class="panel-caption">Thời khóa biểu và đăng ký đi xe máy trong bộ mẫu</p>
+      </div>
+    </header>
+    <nav class="table-tabs" aria-label="Chọn bảng dữ liệu">
+      <a href="?tab=timetable#du-lieu"{% if tab == 'timetable' %} aria-current="page"{% endif %}>Thời khóa biểu <span>{{ timetable_count }}</span></a>
+      <a href="?tab=requests#du-lieu"{% if tab == 'requests' %} aria-current="page"{% endif %}>Đăng ký <span>{{ block_count }}</span></a>
+    </nav>
+
+    <div class="table-scroll" tabindex="0" role="region" aria-label="{% if tab == 'requests' %}Bảng đăng ký đi xe máy{% else %}Bảng thời khóa biểu{% endif %}">
+      <table class="data-table">
+        {% if tab == 'requests' %}
+          <thead><tr><th scope="col">Mã block</th><th scope="col">Đăng ký đi xe máy</th></tr></thead>
+          <tbody>
+            {% for row in page_obj %}
+              <tr>
+                <td><span class="record-id">{{ row.block_id }}</span></td>
+                <td>
+                  {% if row.registration %}
+                    <span class="status-chip is-positive">Có đăng ký</span>
+                  {% else %}
+                    <span class="status-chip">Chưa đăng ký</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td class="empty-state" colspan="2">Chưa có block trong dữ liệu mẫu.</td></tr>
+            {% endfor %}
+          </tbody>
+        {% else %}
+          <thead><tr><th scope="col">Mã sinh viên</th><th scope="col">Ngày học</th><th scope="col">Ca học</th></tr></thead>
+          <tbody>
+            {% for row in page_obj %}
+              <tr>
+                <td><a class="record-id id-link" href="{% url 'student_list' %}?q={{ row.student_id|urlencode }}">{{ row.student_id }}</a></td>
+                <td>{{ row.day }}</td>
+                <td>Ca {{ row.order }}</td>
+              </tr>
+            {% empty %}
+              <tr><td class="empty-state" colspan="3">Chưa có thời khóa biểu trong dữ liệu mẫu.</td></tr>
+            {% endfor %}
+          </tbody>
+        {% endif %}
+      </table>
+    </div>
+    {% if page_obj.paginator.count %}
+      <footer class="table-footer">
+        <span>{{ page_obj.start_index }}–{{ page_obj.end_index }} / {{ page_obj.paginator.count }} dòng</span>
+        {% if page_obj.has_other_pages %}
+          <nav class="pagination" aria-label="Phân trang">
+            {% if page_obj.has_previous %}
+              <a class="button button-secondary" href="?tab={{ tab }}&amp;page={{ page_obj.previous_page_number }}#du-lieu">‹ <span>Trước</span></a>
+            {% endif %}
+            <span>Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+              <a class="button button-secondary" href="?tab={{ tab }}&amp;page={{ page_obj.next_page_number }}#du-lieu"><span>Sau</span> ›</a>
+            {% endif %}
+          </nav>
+        {% endif %}
+      </footer>
+    {% endif %}
+  </section>
+{% endblock %}
