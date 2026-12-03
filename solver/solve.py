@@ -1,6 +1,5 @@
 import time
-
-from solver.fairness import *
+from solver.fairness import solve_ratio_maxmin, trivial_level_caps
 from solver.model import build_model
 from solver.stages import length_weights, random_weights, solve_weighted_stage
 from solver.types import SolveConfig, SolveResult, StageSummary
@@ -27,7 +26,7 @@ def summarize_objective(name, report):
     return StageSummary(name, report.status, report.value, report.bound, report.seconds)
 
 def solve(solve_input, config=None):
-    """Bộ giải phân thành 3 tầng: Công bằng -> Độ dài block -> Ngẫu nhiên"""
+    """Bộ giải sử dụng CP-SAT phân thành 3 tầng: Công bằng -> Độ dài block -> Ngẫu nhiên"""
     if config is None:
         config = SolveConfig()
     started = time.perf_counter()
@@ -44,6 +43,7 @@ def solve(solve_input, config=None):
     )
     caps = trivial_level_caps(blocks)
 
+    # Tầng 2: Tối đa hóa tổng độ dài block (tỷ lệ lấp đầy)
     length_report, length_values = solve_weighted_stage(
         model,
         y,
@@ -53,6 +53,7 @@ def solve(solve_input, config=None):
         fallback_values=fairness_values,
     )
 
+    # Tầng 3: Dùng trọng số ngẫu nhiên khi vẫn tranh chấp
     random_report, values = solve_weighted_stage(
         model,
         y,
@@ -68,17 +69,23 @@ def solve(solve_input, config=None):
         summarize_objective("random", random_report),
     ]
 
+    # Tính số sinh viên đạt từng mức block dựa trên nghiệm cuối cùng sau cả 3 tầng
+    granted_per_student = build_granted_per_student(blocks, values)
+    fairness_levels = [
+        sum(1 for count in granted_per_student.values() if count >= level)
+        for level in range(1, len(caps) + 1)
+    ]
+
     return SolveResult(
         status={
             block.block_id: "granted" if values[block.block_id] == 1 else "denied"
             for block in blocks
         },
-        granted_per_student=build_granted_per_student(blocks, values),
+        granted_per_student=granted_per_student,
         occupancy=build_occupancy(blocks, values),
-        fairness_levels=list(fairness_report.level_counts),
+        fairness_levels=fairness_levels,
         stages=stages,
         levels_total=len(caps),
-        deviation=None,
         all_optimal=all(stage.status == "OPTIMAL" for stage in stages),
         total_seconds=time.perf_counter() - started,
     )

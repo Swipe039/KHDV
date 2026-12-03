@@ -17,7 +17,6 @@ class SolveConfig:
     total_time_limit: float = 600.0 # Thời gian cho phép solver chạy
     fairness_share: float = 0.5
     length_share: float = 0.5
-    base: int = 64
     random_max_weight: int = 1000
     num_workers: int = 0
 
@@ -27,8 +26,6 @@ class SolveConfig:
         for name in ("fairness_share", "length_share"):
             if not 0.0 < getattr(self, name) <= 1.0:
                 raise ValueError(f"{name} must be in (0, 1]")
-        if self.base < 2:
-            raise ValueError("base must be >= 2")
         if self.random_max_weight < 1:
             raise ValueError("random_max_weight must be >= 1")
         if self.num_workers < 0:
@@ -80,12 +77,3 @@ class SolveResult:
     deviation: tuple[int, int] | None = None
     all_optimal: bool = False
     total_seconds: float = 0.0
-
-
-def validate(inp: SolveInput) -> None:
-    """Kiểm tra các đầu vào, báo lỗi sớm"""
-    if inp.capacity < 0:
-        raise ValueError("capacity phải >= 0")
-    ids = [b.block_id for b in inp.blocks]
-    if len(ids) != len(set(ids)):
-        raise ValueError("block_id bị trùng")

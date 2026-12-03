@@ -4,7 +4,6 @@ from solver.model import build_model
 from solver.stages import (
     length_weights,
     random_weights,
-    solve_fairness_stage,
     solve_weighted_stage,
 )
 from solver.types import Block, SolveInput
@@ -17,7 +16,6 @@ CASE_BY_NAME = {case["name"]: case for case in CASES}
 
 def run_pipeline(solve_input):
     model, y = build_model(solve_input)
-    solve_fairness_stage(model, y, solve_input.blocks)
     solve_weighted_stage(model, y, length_weights(solve_input.blocks))
     weights = random_weights(solve_input.blocks, solve_input.seed)
     _, values = solve_weighted_stage(model, y, weights)
