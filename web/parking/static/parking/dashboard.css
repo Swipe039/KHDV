@@ -144,7 +144,7 @@ h1, h2, p, dl, dd { margin: 0; }
 }
 
 .hero p { max-width: 390px; margin-top: 10px; color: #e0ebe1; }
-.hero .button { margin-top: 20px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .parking-illustration { position: absolute; z-index: -1; inset: 0 0 0 52%; overflow: hidden; pointer-events: none; }
 
 .lot {
@@ -279,7 +279,9 @@ h1, h2, p, dl, dd { margin: 0; }
 
 .button-hero { background: #e3edc0; color: #213e30; }
 .button-hero:hover { background: #f0f6d8; }
-.button-hero:focus-visible { outline-color: #eff5d6; }
+.button-hero-secondary { color: #f1f6ee; border-color: rgb(239 247 232 / 45%); background: rgb(255 255 255 / 8%); }
+.button-hero-secondary:hover { background: rgb(255 255 255 / 16%); }
+.hero-actions .button:focus-visible { outline-color: #eff5d6; }
 .button-primary { background: var(--brand); color: white; }
 .button-primary:hover { background: #194c38; }
 .button-secondary { background: white; border-color: #d6e1d8; color: #2c5944; }
@@ -328,6 +330,42 @@ h1, h2, p, dl, dd { margin: 0; }
 .input { width: 100%; min-height: 38px; padding: 7px 10px; border: 1px solid #d7e2d7; border-radius: 9px; background: #fcfdfb; color: var(--ink); font-size: 13px; }
 .input::placeholder { color: #627368; opacity: 1; }
 
+.schedule-controls { padding: 18px 20px; margin-bottom: 16px; }
+.schedule-form { gap: 10px 12px; margin-top: 13px; }
+.schedule-form .field { flex: 0 1 180px; }
+.schedule-form button { align-self: start; margin-top: 23px; }
+.schedule-form .input { font-variant-numeric: tabular-nums; }
+.schedule-form .input[aria-invalid="true"] { border-color: #ba5a39; }
+.field-help, .result-note { margin-top: 7px; color: var(--muted); font-size: 12px; }
+.form-error, .schedule-form .errorlist, .run-error { color: #8d3425; font-size: 13px; }
+.schedule-form .errorlist { margin: 0; padding: 0; list-style: none; }
+.run-error { margin-top: 12px; padding: 10px 12px; border: 1px solid #f0cbbc; border-radius: 10px; background: #fff4ed; }
+.schedule-results { scroll-margin-top: 16px; }
+.schedule-result-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.comparison-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.comparison-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+.comparison-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend-baseline { background: #507b90; }
+.horizontal-chart { display: grid; gap: 10px; margin-top: 14px; }
+.bar-group { display: grid; gap: 4px; }
+.bar-group-title { margin: 0; color: var(--ink); font-size: 12px; font-weight: 660; }
+.bar-line { display: grid; grid-template-columns: 72px minmax(0, 1fr) 44px; align-items: center; gap: 8px; }
+.bar-label { color: var(--muted); font-size: 11px; }
+.bar-track { height: 9px; overflow: hidden; border-radius: 99px; background: #eef2ed; }
+.bar-fill { display: block; width: var(--value); height: 100%; border-radius: inherit; background: var(--brand); }
+.bar-fill.is-baseline { background: #507b90; }
+.bar-value { color: var(--ink); text-align: right; font-size: 11px; font-weight: 690; font-variant-numeric: tabular-nums; }
+.result-details { margin-top: 12px; }
+.details-heading { padding: 15px 20px; color: var(--ink); cursor: pointer; }
+.details-heading::marker { color: var(--brand); }
+.details-heading strong { margin-left: 5px; font-size: 14px; }
+.details-heading span { margin-left: 8px; color: var(--muted); font-size: 12px; }
+.result-details > .panel-caption { margin: 0 20px 10px; }
+.result-details .table-scroll { margin: 0 20px 12px; }
+.result-details[open] .details-heading { padding-bottom: 10px; }
+.schedule-results .records-panel .table-scroll { margin-top: 12px; }
+.schedule-results .data-table tbody th { background: transparent; color: #324c3e; font-size: 13px; font-weight: 600; white-space: normal; }
+
 @media (max-width: 1080px) {
   .app-shell { grid-template-columns: 190px minmax(0, 1fr); }
   .sidebar { padding-inline: 12px; }
@@ -356,7 +394,7 @@ h1, h2, p, dl, dd { margin: 0; }
   .parking-sign { right: -9px; top: 55px; width: 76px; height: 76px; border-width: 5px; font-size: 50px; border-radius: 18px; }
   .lot { right: -180px; }
   .lot-front { right: -200px; }
-  .chart-panel, .records-panel, .student-panel { padding: 14px 12px; }
+  .chart-panel, .records-panel, .student-panel, .schedule-controls { padding: 14px 12px; }
   .stat-card { padding: 10px 11px; border-radius: 13px; }
   .stat-card dt { gap: 6px; font-size: 12px; }
   .stat-card dd { font-size: 26px; }
@@ -365,8 +403,17 @@ h1, h2, p, dl, dd { margin: 0; }
   .student-stat { border-radius: 12px; padding: 9px 8px; font-size: 11px; }
   .student-stat strong, .student-stat dd { font-size: 23px; }
   .field { flex: 1 1 145px; }
+  .schedule-form .field { flex: 1 1 110px; }
+  .schedule-form button { flex: 1 1 100%; margin-top: 0; }
+  .details-heading { padding-inline: 12px; }
+  .result-details > .panel-caption,
+  .result-details .table-scroll { margin-inline: 12px; }
   .data-table th, .data-table td { padding-inline: 8px; }
   .student-panel .data-table th { white-space: normal; }
+  .schedule-results .records-panel .data-table { table-layout: fixed; }
+  .schedule-results .records-panel .data-table th { white-space: normal; }
+  .schedule-results .records-panel .status-chip { width: fit-content; }
+  .schedule-results .records-panel .status-chip::before { flex: 0 0 6px; }
 }
 
 @media (max-width: 390px) {
