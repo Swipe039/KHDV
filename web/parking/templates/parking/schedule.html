@@ -1,0 +1,226 @@
+{% extends "parking/base.html" %}
+{% load l10n %}
+
+{% block title %}Xếp lịch{% endblock %}
+{% block page_label %}Xếp lịch{% endblock %}
+
+{% block content %}
+  <div class="page-intro">
+    <h1 class="page-title">Xếp lịch gửi xe</h1>
+    <p class="page-description">So sánh phương án ưu tiên công bằng và phương án tối đa sử dụng bãi trên cùng dữ liệu mẫu.</p>
+  </div>
+
+  <section class="panel schedule-controls" aria-labelledby="schedule-controls-title">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title" id="schedule-controls-title">Thiết lập lần chạy</h2>
+        <p class="panel-caption">Chỉ xét các block đã đăng ký đi xe máy trong bộ dữ liệu mẫu.</p>
+      </div>
+    </div>
+    <form class="filter-form schedule-form" method="post" action="{% url 'schedule' %}#ket-qua">
+      {% csrf_token %}
+      <div class="field">
+        <label class="field-label" for="{{ form.capacity.id_for_label }}">Sức chứa mỗi ca</label>
+        {{ form.capacity }}
+        {{ form.capacity.errors }}
+      </div>
+      <div class="field">
+        <label class="field-label" for="{{ form.seed.id_for_label }}">Seed ngẫu nhiên</label>
+        {{ form.seed }}
+        {{ form.seed.errors }}
+      </div>
+      <button class="button button-primary" type="submit">Chạy và so sánh</button>
+    </form>
+    <p class="field-help">Cùng một seed sẽ dùng cùng trọng số để chọn giữa các nghiệm có điểm bằng nhau.</p>
+    {% for error in form.non_field_errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+    {% if run_error %}<p class="run-error" role="alert">{{ run_error }}</p>{% endif %}
+  </section>
+
+  {% if report %}
+    <section id="ket-qua" class="schedule-results" aria-labelledby="result-title">
+      <div class="schedule-result-heading">
+        <h2 class="panel-title" id="result-title">Kết quả xếp lịch</h2>
+        <p class="panel-caption">{{ report.capacity }} chỗ/ca · Seed {{ report.seed }}</p>
+      </div>
+      <dl class="stats-grid" aria-label="Dữ liệu và kết quả lần chạy">
+        <div class="stat-card">
+          <dt>Block đã đăng ký</dt>
+          <dd>{{ report.total_blocks }}</dd>
+        </div>
+        <div class="stat-card">
+          <dt>Sinh viên có đăng ký</dt>
+          <dd>{{ report.total_students }}</dd>
+        </div>
+        <div class="stat-card">
+          <dt>Được cấp · Ưu tiên công bằng</dt>
+          <dd>{{ report.fair.granted }}</dd>
+        </div>
+        <div class="stat-card">
+          <dt>Được cấp · Tối đa sử dụng bãi</dt>
+          <dd>{{ report.baseline.granted }}</dd>
+        </div>
+      </dl>
+
+      <div class="charts-grid comparison-charts">
+        <section class="panel chart-panel" aria-labelledby="percent-chart-title">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title" id="percent-chart-title">Cấp chỗ và sử dụng bãi</h2>
+              <p class="panel-caption">Hai phương án trên cùng thang đo 0–100%.</p>
+            </div>
+          </div>
+          <div class="comparison-legend" aria-hidden="true">
+            <span><span class="legend-dot"></span>Ưu tiên công bằng</span>
+            <span><span class="legend-dot legend-baseline"></span>Tối đa sử dụng bãi</span>
+          </div>
+          <div class="horizontal-chart">
+            {% for row in report.percent_chart %}
+              <div class="bar-group">
+                <h3 class="bar-group-title">{{ row.label }}</h3>
+                <div class="bar-line">
+                  <span class="bar-label">Ưu tiên công bằng</span>
+                  <div class="bar-track" aria-hidden="true"><span class="bar-fill" style="--value: {{ row.fair|unlocalize }}%"></span></div>
+                  <strong class="bar-value">{{ row.fair|floatformat:1 }}%</strong>
+                </div>
+                <div class="bar-line">
+                  <span class="bar-label">Tối đa sử dụng bãi</span>
+                  <div class="bar-track" aria-hidden="true"><span class="bar-fill is-baseline" style="--value: {{ row.baseline|unlocalize }}%"></span></div>
+                  <strong class="bar-value">{{ row.baseline|floatformat:1 }}%</strong>
+                </div>
+              </div>
+            {% empty %}
+              <p class="empty-state">Chưa có tỷ lệ để hiển thị.</p>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="panel chart-panel" aria-labelledby="level-chart-title">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title" id="level-chart-title">Phân bổ theo sinh viên</h2>
+              <p class="panel-caption">Số sinh viên được cấp ít nhất một số block nhất định.</p>
+            </div>
+          </div>
+          <div class="comparison-legend" aria-hidden="true">
+            <span><span class="legend-dot"></span>Ưu tiên công bằng</span>
+            <span><span class="legend-dot legend-baseline"></span>Tối đa sử dụng bãi</span>
+          </div>
+          <div class="horizontal-chart">
+            {% for row in report.level_chart %}
+              <div class="bar-group">
+                <h3 class="bar-group-title">Ít nhất {{ row.level }} block</h3>
+                <div class="bar-line">
+                  <span class="bar-label">Ưu tiên công bằng</span>
+                  <div class="bar-track" aria-hidden="true"><span class="bar-fill" style="--value: {{ row.fair_width|unlocalize }}%"></span></div>
+                  <strong class="bar-value">{{ row.fair }} SV</strong>
+                </div>
+                <div class="bar-line">
+                  <span class="bar-label">Tối đa sử dụng bãi</span>
+                  <div class="bar-track" aria-hidden="true"><span class="bar-fill is-baseline" style="--value: {{ row.baseline_width|unlocalize }}%"></span></div>
+                  <strong class="bar-value">{{ row.baseline }} SV</strong>
+                </div>
+              </div>
+            {% empty %}
+              <p class="empty-state">Chưa có sinh viên đăng ký để so sánh phân bổ.</p>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+
+      <section class="panel records-panel" aria-labelledby="comparison-title">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="comparison-title">Kết quả so sánh</h2>
+            <p class="panel-caption">Tỷ lệ đáp ứng là số block được cấp chia cho số block đăng ký của từng sinh viên.</p>
+          </div>
+        </div>
+        <div class="table-scroll" role="region" aria-labelledby="comparison-title" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Chỉ số</th>
+                <th scope="col">Ưu tiên công bằng</th>
+                <th scope="col">Tối đa sử dụng bãi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in report.comparison %}
+                <tr><th scope="row">{{ row.label }}</th><td>{{ row.fair }}</td><td>{{ row.baseline }}</td></tr>
+              {% empty %}
+                <tr><td class="empty-state" colspan="3">Chưa có chỉ số so sánh.</td></tr>
+              {% endfor %}
+              <tr>
+                <th scope="row">Trạng thái tối ưu</th>
+                <td>
+                  {% if report.fair.optimal %}
+                    <span class="status-chip is-positive">Các bước đều tối ưu</span>
+                  {% else %}
+                    <span class="status-chip">Chưa chứng minh tối ưu đầy đủ</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if report.baseline.optimal %}
+                    <span class="status-chip is-positive">Đã chứng minh tối ưu</span>
+                  {% else %}
+                    <span class="status-chip">Chưa chứng minh tối ưu</span>
+                  {% endif %}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="result-note">
+          {% if report.total_levels %}
+            {% if report.fair.optimal and report.certified_levels == report.total_levels %}
+              Đã chứng nhận đầy đủ {{ report.certified_levels }}/{{ report.total_levels }} mức ưu tiên công bằng.
+            {% else %}
+              Đã chứng nhận {{ report.certified_levels }}/{{ report.total_levels }} mức ưu tiên công bằng; chưa chứng nhận công bằng đầy đủ.
+            {% endif %}
+          {% else %}
+            Không có mức công bằng để đánh giá vì chưa có block đăng ký.
+          {% endif %}
+        </p>
+      </section>
+
+      <details class="panel result-details">
+        <summary class="details-heading"><strong>Chi tiết theo ca</strong><span>{{ report.occupancy|length }} ca</span></summary>
+        <p class="panel-caption">Nhu cầu và số chỗ được cấp; sức chứa {{ report.capacity }} chỗ trong mỗi ca.</p>
+        <div class="table-scroll" role="region" aria-label="Kết quả sử dụng bãi theo ca" tabindex="0">
+          <table class="data-table">
+            <thead><tr><th scope="col">Ca học</th><th scope="col">Nhu cầu</th><th scope="col">Ưu tiên công bằng</th><th scope="col">Tối đa sử dụng bãi</th></tr></thead>
+            <tbody>
+              {% for row in report.occupancy %}
+                <tr><td><span class="record-id">{{ row.session }}</span></td><td>{{ row.demand }}</td><td>{{ row.fair }}</td><td>{{ row.baseline }}</td></tr>
+              {% empty %}
+                <tr><td class="empty-state" colspan="4">Chưa có ca nào trong các block đã đăng ký.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="panel result-details">
+        <summary class="details-heading"><strong>Kết quả từng block</strong><span>{{ report.blocks|length }} block</span></summary>
+        <p class="panel-caption">Trạng thái cấp chỗ cho từng block đã đăng ký đi xe máy.</p>
+        <div class="table-scroll" role="region" aria-label="Kết quả cấp chỗ theo block" tabindex="0">
+          <table class="data-table">
+            <thead><tr><th scope="col">Mã block</th><th scope="col">Sinh viên</th><th scope="col">Các ca trong block</th><th scope="col">Ưu tiên công bằng</th><th scope="col">Tối đa sử dụng bãi</th></tr></thead>
+            <tbody>
+              {% for row in report.blocks %}
+                <tr>
+                  <td><span class="record-id">{{ row.block_id }}</span></td>
+                  <td><a class="record-id id-link" href="{% url 'student_list' %}?q={{ row.student_id|urlencode }}">{{ row.student_id }}</a></td>
+                  <td>{{ row.sessions }}</td>
+                  <td>{% if row.fair %}<span class="status-chip is-positive">Được cấp</span>{% else %}<span class="status-chip">Không được cấp</span>{% endif %}</td>
+                  <td>{% if row.baseline %}<span class="status-chip is-positive">Được cấp</span>{% else %}<span class="status-chip">Không được cấp</span>{% endif %}</td>
+                </tr>
+              {% empty %}
+                <tr><td class="empty-state" colspan="5">Chưa có block đăng ký để xếp lịch.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  {% endif %}
+{% endblock %}
