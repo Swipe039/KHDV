@@ -1,0 +1,19 @@
+{% extends "parking/base.html" %}
+{% block title %}Cấu hình & dữ liệu{% endblock %}
+{% block page_label %}Cấu hình & dữ liệu{% endblock %}
+{% block content %}
+<section class="workflow-heading"><div><p class="workflow-eyebrow">BƯỚC 1 · CHUẨN BỊ ĐỢT ĐĂNG KÝ</p><h1>Cấu hình & nạp dữ liệu</h1><p>Thiết lập bãi xe và thời khóa biểu trước khi sinh viên đăng ký.</p></div><span class="workflow-badge">{% if config.schedule_state == 'published' %}Đã công bố{% elif config.schedule_state == 'ready' %}Chờ công bố{% elif config.schedule_state == 'running' %}Đang xếp lịch{% elif registration_open %}Đang nhận đăng ký{% else %}Đã hết hạn đăng ký{% endif %}</span></section>
+<dl class="stats-grid workflow-stats"><div class="stat-card"><dt>Sinh viên</dt><dd>{{ student_count }}</dd></div><div class="stat-card"><dt>Block học</dt><dd>{{ block_count }}</dd></div><div class="stat-card"><dt>Block muốn đi xe</dt><dd>{{ request_count }}</dd></div><div class="stat-card"><dt>Sức chứa mỗi ca</dt><dd>{{ config.capacity }}</dd></div></dl>
+<div class="workflow-two-columns">
+  <section class="panel workflow-panel"><div class="workflow-panel-heading"><span class="workflow-step">01</span><div><h2>Cấu hình bãi xe</h2><p>Thời gian áp dụng theo giờ Việt Nam.</p></div></div>
+    <form method="post" class="workflow-form">{% csrf_token %}<input type="hidden" name="action" value="save">{{ form.non_field_errors }}{% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}<p class="workflow-hint">Sau hạn chót, sinh viên không thể thay đổi đăng ký. Cấu hình được khóa sau khi xếp lịch.</p><button type="submit" class="button button-primary"{% if config.schedule_state != 'idle' %} disabled{% endif %}>Lưu cấu hình</button></form>
+  </section>
+  <section class="panel workflow-panel"><div class="workflow-panel-heading"><span class="workflow-step">02</span><div><h2>Nạp thời khóa biểu</h2><p>Tự động tạo tài khoản sinh viên và gom block học.</p></div></div>
+    <form method="post" enctype="multipart/form-data" class="workflow-form">{% csrf_token %}<input type="hidden" name="action" value="import">{{ upload_form.non_field_errors }}<div class="field"><label for="{{ upload_form.timetable.id_for_label }}">{{ upload_form.timetable.label }}</label>{{ upload_form.timetable }}{{ upload_form.timetable.errors }}</div><p class="workflow-hint">CSV UTF-8, tối đa 2 MB. Các ca liền nhau trong cùng ngày được gom thành một block hoàn chỉnh.</p><pre class="csv-example">student_id,day,order
+00000001,T2,1
+00000001,T2,2
+00000002,T3,3</pre><p class="workflow-hint">Chỉ thay thời khóa biểu khi chưa có sinh viên lưu đăng ký. Dữ liệu đã đăng ký được giữ nguyên khi file mới bị từ chối.</p><button type="submit" class="button button-secondary"{% if config.schedule_state != 'idle' %} disabled{% endif %}>Nạp thời khóa biểu</button></form>
+  </section>
+</div>
+<section class="panel workflow-next"><div><h2>Tiếp theo: kiểm tra nhu cầu</h2><p>Chờ hết hạn, chạy bộ giải, kiểm tra chỉ số và công bố lịch gửi xe.</p></div><a class="button button-primary" href="{% url 'operator:schedule' %}">Điều hành xếp lịch →</a></section>
+{% endblock %}

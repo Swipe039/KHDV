@@ -7,42 +7,48 @@
   <meta name="theme-color" content="#173e33">
   <title>{% block title %}Tổng quan{% endblock %} | Bãi xe sinh viên</title>
   <link rel="stylesheet" href="{% static 'parking/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'parking/workflow.css' %}">
+  <script src="{% static 'parking/workflow.js' %}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Đến nội dung</a>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="{% url 'sample_data' %}">
+      <a class="brand" href="{% url 'operator:setup' %}">
         <span class="brand-mark" aria-hidden="true">P</span>
-        <span class="brand-copy"><strong>Bãi xe sinh viên</strong><small>Đồ án KHDV</small></span>
+        <span class="brand-copy"><strong>Bãi xe sinh viên</strong><small>Khu điều hành</small></span>
       </a>
 
       <nav class="navigation" aria-label="Điều hướng chính">
         {% with current=request.resolver_match.url_name %}
-          <a class="nav-link{% if current == 'sample_data' %} is-current{% endif %}" href="{% url 'sample_data' %}"{% if current == 'sample_data' %} aria-current="page"{% endif %}>
-            <span class="icon icon-grid" aria-hidden="true"></span>Tổng quan
+          <a class="nav-link{% if current == 'setup' %} is-current{% endif %}" href="{% url 'operator:setup' %}"{% if current == 'setup' %} aria-current="page"{% endif %}>
+            <span class="icon icon-grid" aria-hidden="true"></span>Cấu hình & dữ liệu
           </a>
-          <a class="nav-link{% if current == 'schedule' %} is-current{% endif %}" href="{% url 'schedule' %}"{% if current == 'schedule' %} aria-current="page"{% endif %}>
+          <a class="nav-link{% if current == 'schedule' %} is-current{% endif %}" href="{% url 'operator:schedule' %}"{% if current == 'schedule' %} aria-current="page"{% endif %}>
             <span class="icon icon-calendar" aria-hidden="true"></span>Xếp lịch
           </a>
-          <a class="nav-link{% if current == 'student_list' %} is-current{% endif %}" href="{% url 'student_list' %}"{% if current == 'student_list' %} aria-current="page"{% endif %}>
+          <a class="nav-link{% if current == 'students' %} is-current{% endif %}" href="{% url 'operator:students' %}"{% if current == 'students' %} aria-current="page"{% endif %}>
             <span class="icon icon-people" aria-hidden="true"></span>Sinh viên
           </a>
         {% endwith %}
       </nav>
 
       <div class="sidebar-note">
-        <span class="sidebar-note-label"><span class="source-dot" aria-hidden="true"></span>Nguồn dữ liệu</span>
-        <small>Thời khóa biểu và đăng ký gửi xe</small>
+        <span class="sidebar-note-label"><span class="source-dot" aria-hidden="true"></span>Quản trị viên</span>
+        <small>{{ request.user.username }}</small>
       </div>
     </aside>
 
     <div class="app-content">
       <header class="topbar">
         <p class="breadcrumb"><span>Bãi xe</span><span aria-hidden="true">/</span><strong>{% block page_label %}Tổng quan{% endblock %}</strong></p>
-        <span class="sample-pill"><span class="source-dot" aria-hidden="true"></span>Dữ liệu mẫu</span>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="button button-secondary operator-logout" type="submit">Đăng xuất</button>
+        </form>
       </header>
       <main class="main-content" id="main-content">
+        {% if messages %}<div class="flash-stack" aria-live="polite">{% for message in messages %}<p class="flash {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
         {% block content %}{% endblock %}
       </main>
     </div>

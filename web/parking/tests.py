@@ -1,95 +1,117 @@
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from unittest.mock import patch
+import io
+from datetime import timedelta
 
-from django.test import Client, SimpleTestCase, override_settings
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
+
+from .models import Config, ParkingRequest, SessionBlock, Student
+from .services import get_config, import_timetable, register_student_choices
 
 
-SAMPLE_DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "samples"
+class OperatorWorkflowTests(TestCase):
+    def setUp(self):
+        users = get_user_model()
+        self.staff = users.objects.create_user(username="operator", is_staff=True)
+        self.config = get_config()
+        import_timetable(io.StringIO(
+            "student_id,day,order\n00000001,T2,1\n00000001,T2,2\n"
+            "00000002,T2,1\n00000002,T2,2\n"
+        ))
+        self.student = users.objects.get(username="00000001")
+        self.client.force_login(self.staff)
 
+    def test_operator_pages_require_staff_and_anonymous_users_go_to_login(self):
+        for name in ("setup", "schedule", "students"):
+            with self.subTest(page=name):
+                path = reverse(f"operator:{name}")
+                self.assertEqual(Client().get(path).status_code, 302)
+                student_client = Client()
+                student_client.force_login(self.student)
+                self.assertEqual(student_client.get(path).status_code, 403)
+                self.assertEqual(self.client.get(path).status_code, 200)
 
-@override_settings(SAMPLE_DATA_DIR=SAMPLE_DATA_DIR)
-class ScheduleViewTests(SimpleTestCase):
-    def test_get_shows_the_form_without_running_the_solver(self):
-        with patch("parking.views.build_schedule_report") as build_report:
-            response = self.client.get(reverse("schedule"))
+    def test_root_routes_each_role_to_its_own_subsite(self):
+        self.assertRedirects(self.client.get("/"), reverse("operator:setup"))
+        self.client.force_login(self.student)
+        self.assertRedirects(self.client.get("/"), reverse("student:overview"))
 
+    def test_setup_saves_timezone_aware_configuration(self):
+        deadline = timezone.localtime(timezone.now() + timedelta(days=2)).replace(second=0, microsecond=0)
+        response = self.client.post(reverse("operator:setup"), {
+            "action": "save", "capacity": "5", "random_seed": "7",
+            "registration_deadline": deadline.strftime("%Y-%m-%dT%H:%M"),
+        })
+        self.assertRedirects(response, reverse("operator:setup"))
+        config = get_config()
+        self.assertEqual(config.capacity, 5)
+        self.assertEqual(config.random_seed, 7)
+        self.assertEqual(config.registration_deadline, deadline)
+        self.assertTrue(timezone.is_aware(config.registration_deadline))
+
+    def test_invalid_configuration_does_not_partially_save(self):
+        original_capacity = get_config().capacity
+        response = self.client.post(reverse("operator:setup"), {
+            "action": "save", "capacity": "-1", "random_seed": "7",
+            "registration_deadline": "not-a-date",
+        })
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(response.context["form"].is_bound)
-        self.assertNotIn("report", response.context)
-        self.assertContains(response, "csrfmiddlewaretoken")
-        build_report.assert_not_called()
+        self.assertTrue(response.context["form"].errors)
+        self.assertEqual(get_config().capacity, original_capacity)
 
-    def test_sample_post_renders_both_methods_and_respects_capacity(self):
-        response = self.client.post(reverse("schedule"), {"capacity": "4", "seed": "0"})
+    def test_csv_upload_groups_consecutive_sessions_and_provisions_accounts(self):
+        source = SimpleUploadedFile("timetable.csv", (
+            "student_id,day,order\n00000003,T3,1\n00000003,T3,2\n00000003,T3,4\n"
+        ).encode(), content_type="text/csv")
+        response = self.client.post(reverse("operator:setup"), {"action": "import", "timetable": source})
+        self.assertRedirects(response, reverse("operator:setup"))
+        blocks = SessionBlock.objects.filter(student_id="00000003").order_by("start_session__order_in_day")
+        self.assertEqual(list(blocks.values_list("length", flat=True)), [2, 1])
+        account = get_user_model().objects.get(username="00000003")
+        self.assertFalse(account.is_staff)
+        self.assertFalse(account.has_usable_password())
 
+    def test_malformed_csv_preserves_existing_timetable(self):
+        original_ids = list(SessionBlock.objects.values_list("pk", flat=True))
+        source = SimpleUploadedFile("bad.csv", b"student_id,day,order\nBAD,T2,no\n")
+        response = self.client.post(reverse("operator:setup"), {"action": "import", "timetable": source})
         self.assertEqual(response.status_code, 200)
-        report = response.context["report"]
-        self.assertEqual(report["total_blocks"], 71)
-        self.assertEqual(report["fair"]["granted"], 48)
-        self.assertEqual(report["fair"]["denied"], 23)
-        self.assertEqual(report["baseline"]["granted"], 47)
-        self.assertEqual(len(report["blocks"]), 71)
-        self.assertTrue(report["occupancy"])
-        for row in report["occupancy"]:
-            with self.subTest(session=row["session"]):
-                self.assertLessEqual(row["fair"], 4)
-                self.assertLessEqual(row["baseline"], 4)
-        self.assertContains(response, "Block được duyệt")
-        self.assertContains(response, "Chỉ số Jain")
-        self.assertContains(response, "00000001:T2:2-4")
+        self.assertTrue(response.context["upload_form"].errors)
+        self.assertEqual(list(SessionBlock.objects.values_list("pk", flat=True)), original_ids)
+        self.assertFalse(Student.objects.filter(pk="BAD").exists())
 
-    def test_invalid_parameters_show_errors_without_running_the_solver(self):
-        cases = (
-            ({"capacity": "-1", "seed": "0"}, "capacity"),
-            ({"capacity": "4", "seed": "khong-phai-so"}, "seed"),
-        )
-        for values, field in cases:
-            with self.subTest(field=field), patch("parking.views.build_schedule_report") as build_report:
-                response = self.client.post(reverse("schedule"), values)
-
+    def test_run_before_deadline_or_publish_before_solving_is_rejected(self):
+        for action in ("run", "publish"):
+            with self.subTest(action=action):
+                response = self.client.post(reverse("operator:schedule"), {"action": action})
                 self.assertEqual(response.status_code, 200)
-                self.assertNotIn("report", response.context)
-                form = response.context["form"]
-                self.assertTrue(form.has_error(field))
-                self.assertContains(response, form.errors[field][0])
-                self.assertEqual(form[field].value(), values[field])
-                build_report.assert_not_called()
+                self.assertTrue(response.context["run_error"])
+                self.assertEqual(get_config().schedule_state, "idle")
 
-    def test_zero_capacity_denies_every_registered_block(self):
-        response = self.client.post(reverse("schedule"), {"capacity": "0", "seed": "0"})
+    def test_real_solver_run_and_publication_respect_capacity(self):
+        for student in Student.objects.all():
+            user = get_user_model().objects.get(username=student.pk)
+            register_student_choices(user, list(student.session_blocks.values_list("pk", flat=True)))
+        Config.objects.filter(pk=1).update(capacity=1, registration_deadline=timezone.now() - timedelta(seconds=1))
+        response = self.client.post(reverse("operator:schedule"), {"action": "run"})
+        self.assertRedirects(response, reverse("operator:schedule"))
+        config = get_config()
+        self.assertEqual(config.schedule_state, "ready")
+        self.assertEqual(config.metrics["granted_blocks"], 1)
+        self.assertEqual(config.metrics["denied_blocks"], 1)
+        self.assertEqual(ParkingRequest.objects.filter(permit_status="granted").count(), 1)
+        self.assertTrue(ParkingRequest.objects.filter(permit_status="denied").exclude(reason="").exists())
+        self.assertRedirects(
+            self.client.post(reverse("operator:schedule"), {"action": "publish"}),
+            reverse("operator:schedule"),
+        )
+        self.assertEqual(get_config().schedule_state, "published")
 
-        self.assertEqual(response.status_code, 200)
-        report = response.context["report"]
-        self.assertEqual(report["fair"]["granted"], 0)
-        self.assertEqual(report["fair"]["denied"], 71)
-        self.assertEqual(report["baseline"]["granted"], 0)
-        self.assertTrue(all(row["fair"] == row["baseline"] == 0 for row in report["occupancy"]))
-        self.assertContains(response, "Chỉ số Jain")
-
-    def test_empty_dataset_renders_without_a_solver_or_chart_error(self):
-        with TemporaryDirectory() as directory:
-            path = Path(directory)
-            (path / "timetable.csv").write_text("student_id,day,order\n", encoding="utf-8")
-            (path / "requests.csv").write_text("block_id,registration\n", encoding="utf-8")
-            with self.settings(SAMPLE_DATA_DIR=path):
-                response = self.client.post(reverse("schedule"), {"capacity": "4", "seed": "0"})
-
-        self.assertEqual(response.status_code, 200)
-        report = response.context["report"]
-        self.assertEqual(report["total_blocks"], 0)
-        self.assertEqual(report["total_students"], 0)
-        self.assertEqual(report["fair"]["granted"], 0)
-        self.assertEqual(report["baseline"]["granted"], 0)
-        self.assertEqual(report["blocks"], [])
-        self.assertEqual(report["occupancy"], [])
-        self.assertNotContains(response, "NaN")
-
-    def test_post_without_csrf_token_is_rejected_before_running_the_solver(self):
-        client = Client(enforce_csrf_checks=True)
-        with patch("parking.views.build_schedule_report") as build_report:
-            response = client.post(reverse("schedule"), {"capacity": "4", "seed": "0"})
-
-        self.assertEqual(response.status_code, 403)
-        build_report.assert_not_called()
+    def test_admin_mutations_require_csrf_and_known_action(self):
+        protected = Client(enforce_csrf_checks=True)
+        protected.force_login(self.staff)
+        self.assertEqual(protected.post(reverse("operator:schedule"), {"action": "run"}).status_code, 403)
+        self.assertEqual(protected.post(reverse("operator:setup"), {"action": "save"}).status_code, 403)
+        self.assertEqual(self.client.post(reverse("operator:schedule"), {"action": "unknown"}).status_code, 400)
