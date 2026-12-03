@@ -7,7 +7,7 @@ class SetupForm(forms.Form):
         widget=forms.NumberInput(attrs={"class": "input"}),
     )
     registration_deadline = forms.DateTimeField(
-        label="Hạn chót đăng ký",
+        label="Hạn chót đăng ký (giờ Việt Nam)",
         input_formats=["%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"],
         widget=forms.DateTimeInput(
             format="%Y-%m-%dT%H:%M", attrs={"class": "input", "type": "datetime-local"}

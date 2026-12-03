@@ -8,7 +8,6 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .models import Student
 from .services import get_config, register_student_choices
 from .student_auth import student_required
 from .student_forms import StudentLoginForm
@@ -59,10 +58,6 @@ def login_view(request):
     return render(request, "parking/student/login.html", {
         "form": form,
         "next": request.POST.get("next", request.GET.get("next", "")),
-        "example_students": [
-            {"student_id": code}
-            for code in Student.objects.order_by("student_code").values_list("student_code", flat=True)[:3]
-        ],
     })
 
 
@@ -103,7 +98,6 @@ def _student_context(request):
             "end_order": block.end_session.order_in_day,
             "length": block.length,
             "registration": bool(parking_request and parking_request.wants_motorbike),
-            "submitted_at": parking_request.submitted_at if parking_request else None,
             # Ready results stay invisible until the operator publishes them.
             "permit_status": parking_request.permit_status if published and parking_request else "pending",
             "reason": parking_request.reason if published and parking_request else "",
@@ -131,7 +125,6 @@ def _student_context(request):
         ],
         "config": config,
         "registration_open": config.schedule_state == "idle" and timezone.now() <= config.registration_deadline,
-        "has_saved_choices": any(row["submitted_at"] is not None for row in registrations),
         "results_published": published,
     }
 

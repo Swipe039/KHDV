@@ -4,16 +4,13 @@ from django.contrib.auth import authenticate
 
 class StudentLoginForm(forms.Form):
     student_id = forms.CharField(
-        label="Mã sinh viên / tài khoản quản trị",
+        label="Mã sinh viên",
         max_length=150,
-        help_text="Dùng tài khoản đã được cấp sẵn trong hệ thống.",
         widget=forms.TextInput(attrs={
             "class": "input",
             "autocomplete": "username",
             "autocapitalize": "none",
             "spellcheck": "false",
-            "placeholder": "Ví dụ: 00000001",
-            "autofocus": True,
         }),
         error_messages={
             "required": "Nhập mã sinh viên hoặc tài khoản quản trị.",

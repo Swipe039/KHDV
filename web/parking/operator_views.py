@@ -12,7 +12,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_safe
 
-from .models import Student
+from .models import Student, TimetableEntry
 from .operator_forms import SetupForm, TimetableUploadForm
 from .services import (
     dashboard_data, execute_schedule, get_config, import_timetable,
@@ -51,7 +51,7 @@ def setup_view(request):
         "random_seed": config.random_seed,
     }
     form = SetupForm(initial=initial)
-    upload_form = TimetableUploadForm()
+    upload_form = None
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "save":
@@ -86,8 +86,15 @@ def setup_view(request):
         else:
             return HttpResponse("Thao tác không hợp lệ.", status=400)
 
-    data = _with_chart_widths(dashboard_data())
-    data.update({"form": form, "upload_form": upload_form, "registration_open": timezone.now() <= data["config"].registration_deadline})
+    data = dashboard_data()
+    data.update({
+        "form": form,
+        "upload_form": upload_form,
+        "timetable_preview": TimetableEntry.objects.select_related("session").order_by(
+            "session__weekday", "session__order_in_day", "student_id"
+        )[:5],
+        "registration_open": timezone.now() <= data["config"].registration_deadline,
+    })
     return render(request, "parking/operator/setup.html", data)
 
 
@@ -134,6 +141,4 @@ def students_view(request):
     return render(request, "parking/operator/students.html", {
         "page_obj": Paginator(students, 20).get_page(request.GET.get("page")),
         "query": query,
-        "student_count": Student.objects.count(),
-        "matching_count": students.count(),
     })

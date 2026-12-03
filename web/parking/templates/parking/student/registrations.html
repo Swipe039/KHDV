@@ -3,34 +3,35 @@
 {% block page_label %}Đăng ký gửi xe{% endblock %}
 {% block content %}
   <div class="student-page-heading">
-    <div class="page-intro"><p class="student-section-tag">GỬI XE CÁ NHÂN</p><h1 class="page-title">Đăng ký gửi xe</h1><p class="page-description">Chọn Có hoặc Không đi xe máy cho từng block học hoàn chỉnh.</p></div>
-    <span class="student-count-badge"><strong>{{ student.registered_count }}</strong> block đã đăng ký</span>
-  </div>
-  <div class="student-registration-banner">
-    <span class="stat-icon tint-green" aria-hidden="true"><span class="icon icon-calendar"></span></span>
-    <p>Hạn chót: <strong>{{ config.registration_deadline|date:"H:i, d/m/Y" }}</strong>.<br>{% if registration_open %}Bạn có thể thay đổi lựa chọn trước hạn chót. Các ca liền nhau được đăng ký cùng một block.{% else %}Đăng ký đã đóng. Các lựa chọn hiện tại được giữ để xếp lịch.{% endif %}</p>
+    <div class="page-intro">
+      <h1 class="page-title">Đăng ký gửi xe</h1>
+    </div>
   </div>
   {% if registration_error %}<div class="student-notice is-error" role="alert">{{ registration_error }}</div>{% endif %}
-  {% if has_saved_choices %}<p class="student-save-status"><span class="source-dot" aria-hidden="true"></span>Bạn đã lưu lựa chọn gửi xe.</p>{% endif %}
   <form method="post" action="{% url 'student:registrations' %}">
     {% csrf_token %}
     <section class="panel student-choice-panel" aria-labelledby="registration-details-title">
-      <div class="panel-header"><div><h2 class="panel-title" id="registration-details-title">Các block của bạn</h2><p class="panel-caption">Mỗi lựa chọn áp dụng cho toàn bộ các ca trong block.</p></div><span class="chart-tag">{{ student.block_count }} block</span></div>
+      <div class="panel-header">
+        <h2 class="panel-title" id="registration-details-title">Các block của bạn</h2>
+      </div>
       <div class="student-block-choices">
         {% for row in registrations %}
           <fieldset class="student-block-choice"{% if not registration_open %} disabled{% endif %}>
             <legend><span class="student-block-number">{{ forloop.counter }}</span><strong>{{ row.day_label }} · Ca {{ row.start_order }}–{{ row.end_order }}</strong></legend>
-            <p>{{ row.length }} ca liền nhau · Block #{{ row.block_id }}</p>
             <div class="student-radio-group">
               <label><input type="radio" name="block_{{ row.id }}" value="yes"{% if row.registration %} checked{% endif %}><span>Có đi xe máy</span></label>
               <label><input type="radio" name="block_{{ row.id }}" value="no"{% if not row.registration %} checked{% endif %}><span>Không đi xe máy</span></label>
             </div>
           </fieldset>
         {% empty %}
-          <div class="student-empty-state"><span class="stat-icon tint-green" aria-hidden="true"><span class="icon icon-layers"></span></span><h3>Chưa có block học</h3><p>Quản trị viên cần nạp thời khóa biểu trước khi bạn đăng ký.</p></div>
+          <div class="student-empty-state"><span class="stat-icon tint-green" aria-hidden="true"><span class="icon icon-layers"></span></span><h3>Chưa có block học</h3></div>
         {% endfor %}
       </div>
-      {% if registrations %}<div class="student-choice-footer"><p>{% if registration_open %}Nhấn Lưu để xác nhận toàn bộ lựa chọn của bạn.{% else %}Liên hệ quản trị viên nếu thời khóa biểu cần được điều chỉnh.{% endif %}</p><button class="button button-primary" type="submit"{% if not registration_open %} disabled{% endif %}>Lưu đăng ký <span aria-hidden="true">→</span></button></div>{% endif %}
+      {% if registrations %}
+        <div class="student-choice-footer">
+          <button class="button button-primary" type="submit"{% if not registration_open %} disabled{% endif %}>Lưu đăng ký <span aria-hidden="true">→</span></button>
+        </div>
+      {% endif %}
     </section>
   </form>
   <div class="student-page-bottom"><a class="student-text-link" href="{% url 'student:timetable' %}"><span aria-hidden="true">←</span> Xem thời khóa biểu</a><a class="student-text-link" href="{% url 'student:result' %}">Kết quả cá nhân <span aria-hidden="true">→</span></a></div>
