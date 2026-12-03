@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173e33">
+  <meta name="theme-color" content="#0e4663">
   <title>Đăng nhập | Bãi xe sinh viên</title>
   <link rel="stylesheet" href="{% static 'parking/dashboard.css' %}">
   <link rel="stylesheet" href="{% static 'parking/student.css' %}">
@@ -13,25 +13,11 @@
   <a class="skip-link" href="#main-content">Đến nội dung</a>
   <div class="login-layout">
     <section class="login-story" aria-labelledby="welcome-title">
-      <a class="brand login-brand" href="{% url 'login' %}"><span class="brand-mark" aria-hidden="true">P</span><span class="brand-copy"><strong>Bãi xe sinh viên</strong><small>Lịch học &amp; gửi xe</small></span></a>
-      <div class="login-story-copy">
-        <p class="student-eyebrow">ĐI HỌC AN TÂM HƠN</p>
-        <h1 id="welcome-title">Một nơi cho<br> lịch học &amp; gửi xe.</h1>
-        <p>Xem thời khóa biểu, theo dõi đăng ký gửi xe và bắt đầu tuần học của riêng bạn.</p>
-        <div class="login-pass" aria-hidden="true">
-          <div class="login-pass-top"><span>THẺ SINH VIÊN</span><span>↗</span></div>
-          <div class="login-pass-symbol">P<span>+</span></div>
-          <div class="login-pass-bottom"><span>Lịch học của bạn.<br>Hành trình của bạn.</span><div class="pass-bars"></div></div>
-        </div>
-      </div>
-      <p class="login-story-footer"><span class="source-dot" aria-hidden="true"></span>Kết nối lịch học với nhu cầu gửi xe</p>
+      <h1 id="welcome-title">Một nơi cho<br>lịch học &amp; gửi xe.</h1>
     </section>
     <main class="login-main" id="main-content">
-      <div class="login-main-top"><span>SINH VIÊN &amp; QUẢN TRỊ VIÊN</span></div>
       <section class="login-card" aria-labelledby="login-title">
-        <span class="login-greeting" aria-hidden="true">Chào bạn!</span>
         <h2 id="login-title">Đăng nhập hệ thống</h2>
-        <p class="login-description">Nhập tài khoản được cấp để mở không gian của bạn.</p>
         {% for message in messages %}<div class="student-notice is-error" role="status">{{ message }}</div>{% endfor %}
         <form class="student-login-form" method="post" action="{% url 'login' %}" novalidate>
           {% csrf_token %}
@@ -41,16 +27,10 @@
             <label class="field-label" for="{{ form.student_id.id_for_label }}">{{ form.student_id.label }}</label>
             {{ form.student_id }}
             {% if form.student_id.errors %}<div class="login-error" role="alert">{{ form.student_id.errors }}</div>{% endif %}
-            <p class="field-help" id="{{ form.student_id.auto_id }}_helptext">{{ form.student_id.help_text }}</p>
           </div>
-          <button class="button button-primary login-submit" type="submit">Đăng nhập <span aria-hidden="true">→</span></button>
+          <button class="button button-primary login-submit" type="submit">Đăng nhập</button>
         </form>
-        <div class="login-mode-note"><span class="icon icon-check" aria-hidden="true"></span><span>Bản dùng thử đăng nhập bằng tài khoản, chưa cần mật khẩu.</span></div>
-        {% if example_students %}
-          <div class="login-examples"><p>Mã sinh viên mẫu để trải nghiệm</p><div class="example-id-list">{% for example in example_students %}<code>{{ example.student_id }}</code>{% endfor %}</div></div>
-        {% endif %}
       </section>
-      <p class="login-main-footer">Bãi xe sinh viên · Đồ án KHDV</p>
     </main>
   </div>
 </body>

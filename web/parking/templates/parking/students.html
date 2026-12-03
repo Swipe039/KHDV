@@ -6,7 +6,6 @@
 {% block content %}
   <div class="page-intro">
     <h1 class="page-title">Sinh viên</h1>
-    <p class="page-description">Tra cứu lịch học và số block đăng ký gửi xe của từng sinh viên.</p>
   </div>
 
   <div class="student-summary" aria-label="Tổng hợp sinh viên">
@@ -28,7 +27,6 @@
     <div class="panel-header">
       <div>
         <h2 class="panel-title" id="student-list-title">Danh sách sinh viên</h2>
-        <p class="panel-caption">Tổng hợp từ thời khóa biểu và đăng ký gửi xe.</p>
       </div>
     </div>
 
@@ -79,10 +77,8 @@
                 <div class="empty-state">
                   {% if student_count %}
                     <h3>Không tìm thấy sinh viên</h3>
-                    <p>Thử mã sinh viên khác hoặc xóa bộ lọc để xem toàn bộ danh sách.</p>
                   {% else %}
                     <h3>Chưa có dữ liệu sinh viên</h3>
-                    <p>Thời khóa biểu và đăng ký hiện chưa có sinh viên.</p>
                   {% endif %}
                 </div>
               </td>

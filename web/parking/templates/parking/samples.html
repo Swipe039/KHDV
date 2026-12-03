@@ -4,7 +4,6 @@
   <section class="hero" aria-labelledby="overview-title">
     <div class="hero-copy">
       <h1 id="overview-title">Tổng quan gửi xe</h1>
-      <p>Theo dõi lịch học và nhu cầu gửi xe của sinh viên trong tuần.</p>
       <div class="hero-actions">
         <a class="button button-hero" href="{% url 'schedule' %}">Chạy xếp lịch <span aria-hidden="true">→</span></a>
         <a class="button button-hero-secondary" href="#du-lieu">Xem dữ liệu <span aria-hidden="true">↓</span></a>
@@ -41,7 +40,6 @@
       <div class="panel-header">
         <div>
           <h2 class="panel-title" id="week-title">Lịch học trong tuần</h2>
-          <p class="panel-caption">Số lượt học theo ngày</p>
         </div>
         <span class="chart-tag"><span class="legend-dot"></span>Lượt học</span>
       </div>
@@ -67,7 +65,6 @@
       <div class="panel-header">
         <div>
           <h2 class="panel-title" id="registration-title">Nhu cầu gửi xe</h2>
-          <p class="panel-caption">Tỷ lệ block có đăng ký đi xe máy</p>
         </div>
       </div>
       {% if block_count %}
@@ -93,7 +90,6 @@
     <header class="panel-header">
       <div>
         <h2 class="panel-title" id="records-title">Chi tiết dữ liệu</h2>
-        <p class="panel-caption">Thời khóa biểu và đăng ký đi xe máy trong bộ mẫu</p>
       </div>
     </header>
     <nav class="table-tabs" aria-label="Chọn bảng dữ liệu">

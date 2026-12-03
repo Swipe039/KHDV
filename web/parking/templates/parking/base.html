@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173e33">
+  <meta name="theme-color" content="#0e4663">
   <title>{% block title %}Tổng quan{% endblock %} | Bãi xe sinh viên</title>
   <link rel="stylesheet" href="{% static 'parking/dashboard.css' %}">
   <link rel="stylesheet" href="{% static 'parking/workflow.css' %}">
@@ -16,7 +16,7 @@
     <aside class="sidebar">
       <a class="brand" href="{% url 'operator:setup' %}">
         <span class="brand-mark" aria-hidden="true">P</span>
-        <span class="brand-copy"><strong>Bãi xe sinh viên</strong><small>Khu điều hành</small></span>
+        <span class="brand-copy"><strong>Bãi xe sinh viên</strong></span>
       </a>
 
       <nav class="navigation" aria-label="Điều hướng chính">
@@ -33,15 +33,11 @@
         {% endwith %}
       </nav>
 
-      <div class="sidebar-note">
-        <span class="sidebar-note-label"><span class="source-dot" aria-hidden="true"></span>Quản trị viên</span>
-        <small>{{ request.user.username }}</small>
-      </div>
     </aside>
 
     <div class="app-content">
       <header class="topbar">
-        <p class="breadcrumb"><span>Bãi xe</span><span aria-hidden="true">/</span><strong>{% block page_label %}Tổng quan{% endblock %}</strong></p>
+        <p class="breadcrumb"><strong>{% block page_label %}Tổng quan{% endblock %}</strong></p>
         <form method="post" action="{% url 'logout' %}">
           {% csrf_token %}
           <button class="button button-secondary operator-logout" type="submit">Đăng xuất</button>
