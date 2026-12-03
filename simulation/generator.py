@@ -1,5 +1,5 @@
-import random
 from itertools import combinations, pairwise
+import random
 
 from simulation.config import SimulationConfig
 from solver.blocks import build_blocks

@@ -108,7 +108,12 @@ def random_weights(blocks, seed, max_weight=1000):
     }
 
 
-def solve_weighted_stage(model, y, weights, time_limit=60.0, num_workers=0):
+def solve_weighted_stage(model, y, weights, time_limit=60.0, num_workers=0, fallback_values=None):
+    """
+    Giải một tầng tối ưu tuyến tính có trọng số và khóa cận dưới giá trị tối ưu tìm được.
+    fallback_values: Nghiệm từ tầng trước; dùng làm phương án dự phòng
+    nếu tầng hiện tại hết thời gian mà chưa kịp tìm thấy nghiệm mới.
+    """
     if not weights:
         return ObjectiveReport(0, 0, "OPTIMAL", 0.0), {}
 
@@ -125,7 +130,14 @@ def solve_weighted_stage(model, y, weights, time_limit=60.0, num_workers=0):
     started = time.perf_counter()
     status = solver.solve(model)
     seconds = time.perf_counter() - started
+
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        if fallback_values is not None:
+            fallback_obj = sum(weights[bid] * fallback_values[bid] for bid in block_ids)
+            return (
+                ObjectiveReport(fallback_obj, fallback_obj, solver.status_name(status), seconds),
+                dict(fallback_values),
+            )
         raise RuntimeError("weighted stage found no solution")
 
     value = round(solver.objective_value)

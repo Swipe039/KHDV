@@ -1,6 +1,3 @@
-"""
-Hợp đồng dữ liệu giữa web và solver
-"""
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -17,7 +14,7 @@ class StageSummary:
 
 @dataclass
 class SolveConfig:
-    total_time_limit: float = 600.0
+    total_time_limit: float = 600.0 # Thời gian cho phép solver chạy
     fairness_share: float = 0.5
     length_share: float = 0.5
     base: int = 64
@@ -40,9 +37,9 @@ class SolveConfig:
 @dataclass(frozen=True)
 class Block:
     """
-    Một Block bao gồm các Sessions liền nhau mà sinh viên muốn đi xe máy
+    Một Block bao gồm các Session liền nhau mà sinh viên muốn đi xe máy
     `sessions` là các session_id liền nhau trong cùng một ngày
-    Block không được đăng ký sẽ đi xe máy không được đưa vào solver
+    Block ko được đăng ký sẽ đi xe máy không được đưa vào solver
     """
 
     block_id: str
@@ -50,7 +47,7 @@ class Block:
     sessions: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        """ Đảm bảo loại trường hợp block chứa 0 session nào """
+        """ Đảm bảo loại trường hợp block ko chứa session nào """
         if not self.sessions:
             raise ValueError(f"Block {self.block_id} has no sessions")
 
@@ -73,7 +70,7 @@ class SolveInput:
 
 @dataclass
 class SolveResult:
-    status: dict[str, PermitStatus]  # Gán cho từng block_id là granted / denied
+    status: dict[str, PermitStatus]  # Gán cho từng block_id là granted hoặc denied
     granted_per_student: dict[str, int]  # Số lượng block đã granted cho mỗi SV
     occupancy: dict[str, int]  # Với mỗi session_id, lấy số xe hiện có trong bãi
     fairness_levels: list[int] = field(default_factory=list) # fairness_levels[j-1] = số sinh viên đạt mức j ở tầng công bằng
@@ -84,9 +81,9 @@ class SolveResult:
     all_optimal: bool = False
     total_seconds: float = 0.0
 
-###
+
 def validate(inp: SolveInput) -> None:
-    """Kiểm tra đầu vào, báo lỗi sớm thay vì để solver trả kết quả sai."""
+    """Kiểm tra các đầu vào, báo lỗi sớm"""
     if inp.capacity < 0:
         raise ValueError("capacity phải >= 0")
     ids = [b.block_id for b in inp.blocks]
