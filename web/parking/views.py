@@ -1,9 +1,18 @@
+import csv
+import logging
 from collections import Counter
 
+from django.conf import settings
 from django.core.paginator import Paginator
 from django.shortcuts import render
+from django.views.decorators.http import require_http_methods
 
+from .forms import ScheduleForm
 from .sample_data import load_sample_data
+from .scheduling import build_schedule_report
+
+
+logger = logging.getLogger(__name__)
 
 
 DAY_NAMES = {
@@ -75,3 +84,27 @@ def student_list(request):
         "registered_student_count": registered_student_count,
         "unregistered_student_count": len(students) - registered_student_count,
     })
+
+
+@require_http_methods(["GET", "HEAD", "POST"])
+def schedule_view(request):
+    form = ScheduleForm(request.POST if request.method == "POST" else None)
+    context = {"form": form}
+    if form.is_bound and form.is_valid():
+        try:
+            context["report"] = build_schedule_report(
+                settings.SAMPLE_DATA_DIR,
+                capacity=form.cleaned_data["capacity"],
+                seed=form.cleaned_data["seed"],
+            )
+        except (OSError, KeyError, ValueError, csv.Error) as exc:
+            logger.warning("Could not prepare the scheduling result: %s", exc)
+            context["run_error"] = (
+                "Không thể xếp lịch với dữ liệu này. "
+                "Hãy kiểm tra thời khóa biểu, đăng ký và thông số trước khi thử lại."
+            )
+        except RuntimeError as exc:
+            logger.warning("Scheduling solver stopped: %s", exc)
+            context["run_error"] = "Bộ giải chưa tìm được kết quả. Hãy thử lại."
+
+    return render(request, "parking/schedule.html", context)

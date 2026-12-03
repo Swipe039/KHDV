@@ -22,6 +22,9 @@
           <a class="nav-link{% if current == 'sample_data' %} is-current{% endif %}" href="{% url 'sample_data' %}"{% if current == 'sample_data' %} aria-current="page"{% endif %}>
             <span class="icon icon-grid" aria-hidden="true"></span>Tổng quan
           </a>
+          <a class="nav-link{% if current == 'schedule' %} is-current{% endif %}" href="{% url 'schedule' %}"{% if current == 'schedule' %} aria-current="page"{% endif %}>
+            <span class="icon icon-calendar" aria-hidden="true"></span>Xếp lịch
+          </a>
           <a class="nav-link{% if current == 'student_list' %} is-current{% endif %}" href="{% url 'student_list' %}"{% if current == 'student_list' %} aria-current="page"{% endif %}>
             <span class="icon icon-people" aria-hidden="true"></span>Sinh viên
           </a>

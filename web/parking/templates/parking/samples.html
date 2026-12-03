@@ -5,7 +5,10 @@
     <div class="hero-copy">
       <h1 id="overview-title">Tổng quan gửi xe</h1>
       <p>Theo dõi lịch học và nhu cầu gửi xe của sinh viên trong tuần.</p>
-      <a class="button button-hero" href="#du-lieu">Xem chi tiết <span aria-hidden="true">↓</span></a>
+      <div class="hero-actions">
+        <a class="button button-hero" href="{% url 'schedule' %}">Chạy xếp lịch <span aria-hidden="true">→</span></a>
+        <a class="button button-hero-secondary" href="#du-lieu">Xem dữ liệu <span aria-hidden="true">↓</span></a>
+      </div>
     </div>
     <div class="parking-illustration" aria-hidden="true">
       <div class="lot lot-back"></div>

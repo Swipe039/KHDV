@@ -10,11 +10,17 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import sys
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-SAMPLE_DATA_DIR = BASE_DIR.parent / "data" / "samples"
+PROJECT_DIR = BASE_DIR.parent
+SAMPLE_DATA_DIR = PROJECT_DIR / "data" / "samples"
+
+# Django lives under web/, while the solver and simulator live at the project root.
+if str(PROJECT_DIR) not in sys.path:
+    sys.path.insert(0, str(PROJECT_DIR))
 
 
 # Quick-start development settings - unsuitable for production
