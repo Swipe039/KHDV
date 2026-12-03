@@ -28,6 +28,12 @@
             {{ form.student_id }}
             {% if form.student_id.errors %}<div class="login-error" role="alert">{{ form.student_id.errors }}</div>{% endif %}
           </div>
+          <div class="field">
+            <label class="field-label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+            {{ form.password }}
+            {% if form.password.help_text %}<p class="login-password-hint" id="{{ form.password.auto_id }}_helptext">{{ form.password.help_text }}</p>{% endif %}
+            {% if form.password.errors %}<div class="login-error" role="alert">{{ form.password.errors }}</div>{% endif %}
+          </div>
           <button class="button button-primary login-submit" type="submit">Đăng nhập</button>
         </form>
       </section>

@@ -4,7 +4,7 @@ from django.contrib.auth import authenticate
 
 class StudentLoginForm(forms.Form):
     student_id = forms.CharField(
-        label="Mã sinh viên",
+        label="Mã sinh viên / tài khoản quản trị",
         max_length=150,
         widget=forms.TextInput(attrs={
             "class": "input",
@@ -17,18 +17,31 @@ class StudentLoginForm(forms.Form):
             "max_length": "Tên tài khoản quá dài.",
         },
     )
+    password = forms.CharField(
+        label="Mật khẩu",
+        strip=False,
+        help_text="Mật khẩu ban đầu của sinh viên là mã sinh viên. Quản trị viên dùng mật khẩu riêng.",
+        widget=forms.PasswordInput(attrs={
+            "class": "input",
+            "autocomplete": "current-password",
+        }),
+        error_messages={"required": "Nhập mật khẩu."},
+    )
 
     def __init__(self, *args, request=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.request = request
         self.user = None
 
-    def clean_student_id(self):
-        username = self.cleaned_data["student_id"]
-        self.user = authenticate(self.request, username=username, account_code_login=True)
-        if self.user is None:
-            raise forms.ValidationError(
-                "Không tìm thấy tài khoản đang hoạt động. Hãy kiểm tra lại mã đăng nhập.",
-                code="unknown_account",
-            )
-        return username
+    def clean(self):
+        cleaned_data = super().clean()
+        username = cleaned_data.get("student_id")
+        password = cleaned_data.get("password")
+        if username and password:
+            self.user = authenticate(self.request, username=username, password=password)
+            if self.user is None:
+                raise forms.ValidationError(
+                    "Mã đăng nhập hoặc mật khẩu không đúng.",
+                    code="invalid_login",
+                )
+        return cleaned_data

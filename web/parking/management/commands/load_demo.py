@@ -2,6 +2,7 @@ import csv
 import io
 import math
 import random
+import secrets
 from collections import Counter
 from datetime import timedelta
 
@@ -32,7 +33,9 @@ class Command(BaseCommand):
         config = get_config()
         if Student.objects.exists():
             if config.dataset_label == label:
+                password = self._provision_admin_password(allow_existing=True)
                 self.stdout.write("Bộ demo đã tồn tại; giữ nguyên đăng ký, hạn chót và kết quả hiện có.")
+                self._write_credentials(password)
                 return
             raise CommandError("Cơ sở dữ liệu đã có sinh viên. Không ghi đè dữ liệu hiện có.")
         User = get_user_model()
@@ -74,12 +77,38 @@ class Command(BaseCommand):
             config.registration_deadline = now + (timedelta(seconds=-1) if options["closed"] else timedelta(days=1))
             config.dataset_label = label
             config.save(update_fields=["capacity", "random_seed", "registration_deadline", "dataset_label"])
-            admin, created = User.objects.get_or_create(username="admin", defaults={"is_staff": True})
-            if created:
-                admin.set_unusable_password()
-                admin.save(update_fields=["password"])
+            password = self._provision_admin_password(allow_existing=False)
         self.stdout.write(self.style.SUCCESS(
             f"Đã nạp {summary['students']} sinh viên, {summary['blocks']} block; sức chứa C={config.capacity}."
         ))
-        self.stdout.write("Tài khoản quản trị: admin. Sinh viên: 00000001, 00000002, ... (chưa cần mật khẩu).")
+        self._write_credentials(password)
         self.stdout.write(f"Hạn đăng ký: {timezone.localtime(config.registration_deadline):%d/%m/%Y %H:%M %Z}.")
+
+    def _provision_admin_password(self, *, allow_existing):
+        User = get_user_model()
+        with transaction.atomic():
+            admin, created = User.objects.select_for_update().get_or_create(
+                username="admin", defaults={"is_staff": True, "is_active": True}
+            )
+            if not admin.is_staff:
+                raise CommandError("Tên admin đã thuộc một tài khoản không phải quản trị viên; không thay đổi quyền.")
+            if (
+                (created or allow_existing)
+                and admin.is_active
+                and not admin.is_superuser
+                and (created or not admin.has_usable_password())
+            ):
+                password = secrets.token_urlsafe(24)
+                admin.set_password(password)
+                admin.save(update_fields=["password"])
+                return password
+        return None
+
+    def _write_credentials(self, password):
+        self.stdout.write("Tài khoản quản trị: admin; mật khẩu đã có được giữ nguyên.")
+        if password is not None:
+            self.stdout.write(f"DEMO_ADMIN_PASSWORD={password}")
+        self.stdout.write(
+            "Sinh viên: tên đăng nhập và mật khẩu khởi tạo đều là mã sinh viên "
+            "(giữ đầy đủ số 0 ở đầu); mật khẩu đã đổi được giữ nguyên."
+        )

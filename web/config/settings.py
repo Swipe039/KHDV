@@ -64,7 +64,6 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'config.urls'
 
 AUTHENTICATION_BACKENDS = [
-    "parking.backends.PreassignedAccountBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
 LOGIN_URL = "login"

@@ -4,7 +4,7 @@ from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
 from django.conf import settings
-from django.contrib.auth import SESSION_KEY, authenticate, get_user_model
+from django.contrib.auth import BACKEND_SESSION_KEY, SESSION_KEY, get_user_model
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -12,13 +12,20 @@ from django.utils import timezone
 from .models import Config, ParkingRequest, Session, SessionBlock, Student, TimetableEntry
 
 
-@override_settings(DEBUG=True)
+@override_settings(
+    DEBUG=True,
+    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+)
 class StudentWorkflowTests(TestCase):
+    staff_password = "operator-password"
+
     @classmethod
     def setUpTestData(cls):
-        cls.user = get_user_model().objects.create_user(username="00000001", password=None)
-        cls.other_user = get_user_model().objects.create_user(username="00000002", password=None)
-        cls.staff = get_user_model().objects.create_user(username="admin", password=None, is_staff=True)
+        cls.user = get_user_model().objects.create_user(username="00000001", password="00000001")
+        cls.other_user = get_user_model().objects.create_user(username="00000002", password="00000002")
+        cls.staff = get_user_model().objects.create_user(
+            username="admin", password=cls.staff_password, is_staff=True
+        )
         cls.student = Student.objects.create(student_code=cls.user.username, full_name="Sinh viên Một")
         cls.other_student = Student.objects.create(student_code=cls.other_user.username, full_name="Sinh viên Hai")
         cls.monday_one = Session.objects.create(weekday=1, order_in_day=1)
@@ -43,17 +50,21 @@ class StudentWorkflowTests(TestCase):
             registration_deadline=timezone.now() + timedelta(days=1),
         )
 
-    def sign_in(self, username=None, client=None, **extra):
+    def sign_in(self, username=None, password=None, client=None, **extra):
+        username = self.user.username if username is None else username
+        if password is None:
+            password = self.staff_password if username.strip() == self.staff.username else username.strip()
         return (client or self.client).post(
-            reverse("login"), {"student_id": username or self.user.username, **extra}
+            reverse("login"), {"student_id": username, "password": password, **extra}
         )
 
-    def test_login_form_has_no_password_and_does_not_provision_accounts(self):
+    def test_login_form_has_password_and_does_not_provision_accounts(self):
         response = self.client.get(reverse("login"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'name="student_id"')
+        self.assertContains(response, 'name="password"')
+        self.assertContains(response, 'type="password"')
         self.assertContains(response, "csrfmiddlewaretoken")
-        self.assertNotContains(response, 'type="password"')
         user_count = get_user_model().objects.count()
         response = self.sign_in("99999999")
         self.assertEqual(response.status_code, 200)
@@ -61,28 +72,49 @@ class StudentWorkflowTests(TestCase):
         self.assertEqual(get_user_model().objects.count(), user_count)
         self.assertNotIn(SESSION_KEY, self.client.session)
 
-    def test_code_backend_only_responds_to_explicit_code_login(self):
-        self.assertIsNone(authenticate(username=self.user.username, password="wrong"))
-        self.assertEqual(
-            authenticate(username=self.user.username, account_code_login=True), self.user
+    def test_both_account_and_password_are_required(self):
+        cases = (
+            ({"student_id": self.user.username}, "password"),
+            ({"password": self.user.username}, "student_id"),
         )
+        for values, missing_field in cases:
+            with self.subTest(missing_field=missing_field):
+                response = self.client.post(reverse("login"), values)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(missing_field, response.context["form"].errors)
+                self.assertNotIn(SESSION_KEY, self.client.session)
+
+    def test_wrong_password_cannot_authenticate(self):
+        response = self.sign_in(password="wrong-password")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors)
+        self.assertNotIn(SESSION_KEY, self.client.session)
+
+    def test_disabled_student_cannot_authenticate_with_correct_password(self):
         self.user.is_active = False
         self.user.save(update_fields=["is_active"])
-        self.assertIsNone(authenticate(username=self.user.username, account_code_login=True))
+        response = self.sign_in()
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors)
+        self.assertNotIn(SESSION_KEY, self.client.session)
 
-    def test_code_login_cannot_bypass_passwords_or_grant_superuser_access(self):
-        self.staff.set_password("operator-password")
-        self.staff.save(update_fields=["password"])
-        self.assertIsNone(authenticate(username=self.staff.username, account_code_login=True))
-        self.assertEqual(authenticate(username=self.staff.username, password="operator-password"), self.staff)
-        self.staff.set_unusable_password()
-        self.staff.is_superuser = True
-        self.staff.save(update_fields=["password", "is_superuser"])
-        self.assertIsNone(authenticate(username=self.staff.username, account_code_login=True))
+    def test_staff_requires_its_own_password(self):
+        for password in ("", self.staff.username, "wrong-password"):
+            with self.subTest(password=password):
+                client = Client()
+                response = self.sign_in(self.staff.username, password=password, client=client)
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["form"].errors)
+                self.assertNotIn(SESSION_KEY, client.session)
+        response = self.sign_in(self.staff.username, password=self.staff_password)
+        self.assertRedirects(response, reverse("operator:setup"), fetch_redirect_response=False)
+        self.assertEqual(self.client.session[SESSION_KEY], str(self.staff.pk))
 
     @override_settings(DEBUG=False)
-    def test_code_login_is_disabled_outside_demo_mode(self):
-        self.assertIsNone(authenticate(username=self.user.username, account_code_login=True))
+    def test_correct_default_password_works_outside_demo_mode(self):
+        response = self.sign_in()
+        self.assertRedirects(response, reverse("student:overview"))
+        self.assertEqual(self.client.session[SESSION_KEY], str(self.user.pk))
 
     def test_login_keeps_leading_zeros_rotates_session_and_uses_django_auth(self):
         session = self.client.session
@@ -92,6 +124,9 @@ class StudentWorkflowTests(TestCase):
         response = self.sign_in(" 00000001 ")
         self.assertRedirects(response, reverse("student:overview"))
         self.assertEqual(self.client.session[SESSION_KEY], str(self.user.pk))
+        self.assertEqual(
+            self.client.session[BACKEND_SESSION_KEY], "django.contrib.auth.backends.ModelBackend"
+        )
         self.assertNotEqual(self.client.cookies[settings.SESSION_COOKIE_NAME].value, old_cookie)
         self.assertEqual(response.wsgi_request.user.username, self.user.username)
 
@@ -217,7 +252,7 @@ class StudentWorkflowTests(TestCase):
         self.assertNotIn(SESSION_KEY, self.client.session)
 
     def test_active_user_without_student_profile_cannot_access_student_data(self):
-        user = get_user_model().objects.create_user(username="orphan", password=None)
+        user = get_user_model().objects.create_user(username="orphan", password="orphan-password")
         self.client.force_login(user, backend="django.contrib.auth.backends.ModelBackend")
         response = self.client.get(reverse("student:overview"))
         self.assertRedirects(response, reverse("login"))
@@ -225,7 +260,11 @@ class StudentWorkflowTests(TestCase):
 
     def test_login_registration_and_logout_keep_csrf_protection(self):
         client = Client(enforce_csrf_checks=True)
-        self.assertEqual(client.post(reverse("login"), {"student_id": self.user.username}).status_code, 403)
-        client.force_login(self.user, backend="parking.backends.PreassignedAccountBackend")
+        credentials = {"student_id": self.user.username, "password": self.user.username}
+        self.assertEqual(client.post(reverse("login"), credentials).status_code, 403)
+        client.get(reverse("login"))
+        token = client.cookies[settings.CSRF_COOKIE_NAME].value
+        response = self.sign_in(client=client, csrfmiddlewaretoken=token)
+        self.assertRedirects(response, reverse("student:overview"))
         self.assertEqual(client.post(reverse("student:registrations"), {"blocks": [self.first_block.pk]}).status_code, 403)
         self.assertEqual(client.post(reverse("student:logout")).status_code, 403)

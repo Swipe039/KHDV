@@ -7,7 +7,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from .models import Config, ParkingRequest, Session, SessionBlock, Student, TimetableEntry
@@ -33,6 +33,7 @@ TIMETABLE = """student_id,day,order
 """
 
 
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class ParkingServicesTests(TestCase):
     def setUp(self):
         import_timetable(StringIO(TIMETABLE))
@@ -67,10 +68,24 @@ class ParkingServicesTests(TestCase):
             [(1, 1, 2, 2), (1, 4, 4, 1), (2, 1, 1, 1)],
         )
         self.assertFalse(self.user.is_staff)
-        self.assertFalse(self.user.has_usable_password())
+        self.assertTrue(self.user.check_password(self.user.username))
         self.assertTrue(all(model._meta.managed for model in (
             Student, Session, TimetableEntry, SessionBlock, ParkingRequest, Config
         )))
+
+    def test_import_keeps_passwords_already_set_on_student_accounts(self):
+        self.user.set_password("my-existing-password")
+        self.user.save(update_fields=["password"])
+        self.other_user.set_unusable_password()
+        self.other_user.save(update_fields=["password"])
+
+        import_timetable(StringIO(TIMETABLE))
+
+        self.user.refresh_from_db()
+        self.other_user.refresh_from_db()
+        self.assertTrue(self.user.check_password("my-existing-password"))
+        self.assertFalse(self.user.check_password(self.user.username))
+        self.assertTrue(self.other_user.check_password(self.other_user.username))
 
     def test_invalid_import_does_not_change_existing_timetable_or_create_accounts(self):
         before = list(SessionBlock.objects.values_list("pk", "student_id", "length"))
@@ -212,12 +227,16 @@ class ParkingServicesTests(TestCase):
         self.assertEqual(Student.objects.count(), 2)
 
 
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class DemoDataTests(TestCase):
     def test_demo_has_competing_requests_and_safe_idempotent_reload(self):
         call_command("load_demo", students=80, seed=42, closed=True, stdout=StringIO())
         self.assertEqual(Student.objects.count(), 80)
-        self.assertTrue(get_user_model().objects.get(username="admin").is_staff)
-        self.assertFalse(get_user_model().objects.get(username="00000001").has_usable_password())
+        admin = get_user_model().objects.get(username="admin")
+        self.assertTrue(admin.is_staff)
+        self.assertTrue(admin.has_usable_password())
+        self.assertFalse(admin.check_password("admin"))
+        self.assertTrue(get_user_model().objects.get(username="00000001").check_password("00000001"))
 
         config = execute_schedule()
 
@@ -228,3 +247,4 @@ class DemoDataTests(TestCase):
         call_command("load_demo", students=80, seed=42, stdout=StringIO())
         self.assertEqual(list(ParkingRequest.objects.values_list("pk", "permit_status")), before)
         self.assertEqual(get_config().schedule_state, "ready")
+        self.assertEqual(get_user_model().objects.get(pk=admin.pk).password, admin.password)

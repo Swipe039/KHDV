@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -11,6 +11,7 @@ from .models import Config, ParkingRequest, SessionBlock, Student
 from .services import get_config, import_timetable, register_student_choices
 
 
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class OperatorWorkflowTests(TestCase):
     def setUp(self):
         users = get_user_model()
@@ -71,7 +72,7 @@ class OperatorWorkflowTests(TestCase):
         self.assertEqual(list(blocks.values_list("length", flat=True)), [2, 1])
         account = get_user_model().objects.get(username="00000003")
         self.assertFalse(account.is_staff)
-        self.assertFalse(account.has_usable_password())
+        self.assertTrue(account.check_password("00000003"))
 
     def test_malformed_csv_preserves_existing_timetable(self):
         original_ids = list(SessionBlock.objects.values_list("pk", flat=True))

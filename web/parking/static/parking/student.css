@@ -60,8 +60,10 @@
 .login-card { width: 100%; max-width: 360px; }
 .login-card h2 { margin: 0 0 25px; font-size: clamp(26px, 2.8vw, 35px); line-height: 1.2; letter-spacing: -.04em; font-weight: 720; }
 .student-login-form .field { gap: 8px; }
+.student-login-form .field + .field { margin-top: 16px; }
 .student-login-form .field-label { color: var(--muted); font-size: 12px; }
-.student-login-form input[type="text"] { width: 100%; min-height: 49px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 9px; color: var(--brand); background: white; font-size: 14px; font-variant-numeric: tabular-nums; }
+.student-login-form .input { width: 100%; min-height: 49px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 9px; color: var(--brand); background: white; font-size: 14px; font-variant-numeric: tabular-nums; }
+.login-password-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .student-login-form input[aria-invalid="true"] { border-color: #b9664c; }
 .login-submit { width: 100%; min-height: 47px; margin-top: 21px; }
 .login-error { color: #913d2b; font-size: 12px; }

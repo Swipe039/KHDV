@@ -7,7 +7,7 @@ from dataclasses import asdict
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
 from solver.blocks import split_into_runs
@@ -92,7 +92,7 @@ def import_timetable(source):
     User = get_user_model()
     with transaction.atomic():
         config = _lock_idle_config()
-        if User.objects.filter(username__in=student_ids, is_staff=True).exists():
+        if User.objects.filter(username__in=student_ids).filter(Q(is_staff=True) | Q(is_superuser=True)).exists():
             raise ValueError("Mã sinh viên trùng tài khoản quản trị viên.")
         if ParkingRequest.objects.filter(submitted_at__isnull=False).exists():
             raise ValueError("Đã có sinh viên gửi đăng ký. Không thể thay thế thời khóa biểu.")
@@ -100,10 +100,12 @@ def import_timetable(source):
         Session.objects.all().delete()
         Student.objects.bulk_create([Student(student_code=code) for code in student_ids])
         for code in student_ids:
-            if not User.objects.filter(username=code).exists():
-                user = User(username=code)
-                user.set_unusable_password()
-                user.save()
+            user, created = User.objects.get_or_create(username=code)
+            if created or (
+                not user.is_staff and not user.is_superuser and not user.has_usable_password()
+            ):
+                user.set_password(code)
+                user.save(update_fields=["password"])
         pairs = sorted({(day, order) for _, day, order in entries})
         Session.objects.bulk_create([Session(weekday=day, order_in_day=order) for day, order in pairs])
         sessions = {(session.weekday, session.order_in_day): session for session in Session.objects.all()}
