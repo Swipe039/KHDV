@@ -1,0 +1,22 @@
+{% extends "parking/student/base.html" %}
+{% block title %}Trang của tôi{% endblock %}
+{% block page_label %}Trang của tôi{% endblock %}
+{% block content %}
+  <section class="student-welcome" aria-labelledby="student-home-title">
+    <div class="student-welcome-copy"><p class="student-eyebrow">CHÀO MỪNG TRỞ LẠI</p><h1 id="student-home-title">Xin chào, {{ student.student_id }}<span>.</span></h1><p>Tuần học của bạn, gọn trong một trang.</p><a class="button button-hero" href="{% url 'student:timetable' %}">Xem thời khóa biểu <span aria-hidden="true">→</span></a></div>
+    <div class="student-id-ticket" aria-label="Mã sinh viên {{ student.student_id }}"><span>CỔNG SINH VIÊN</span><strong>{{ student.student_id }}</strong><div><span class="ticket-status"><span class="source-dot" aria-hidden="true"></span>Đã đăng nhập</span><span class="ticket-parking" aria-hidden="true">P</span></div></div>
+  </section>
+  <dl class="student-home-stats" aria-label="Thông tin của bạn">
+    <div class="stat-card"><dt><span class="stat-icon tint-blue" aria-hidden="true"><span class="icon icon-calendar"></span></span>Ca học trong tuần</dt><dd>{{ student.session_count }}<small>ca học</small></dd></div>
+    <div class="stat-card"><dt><span class="stat-icon tint-sand" aria-hidden="true"><span class="icon icon-layers"></span></span>Block trong lịch học</dt><dd>{{ student.block_count }}<small>block</small></dd></div>
+    <div class="stat-card"><dt><span class="stat-icon tint-green" aria-hidden="true"><span class="icon icon-check"></span></span>Đã đăng ký gửi xe</dt><dd>{{ student.registered_count }}<small>block</small></dd></div>
+  </dl>
+  <div class="student-overview-grid">
+    <section class="panel student-week-panel" aria-labelledby="your-week-title">
+      <div class="panel-header"><div><h2 class="panel-title" id="your-week-title">Một tuần của bạn</h2><p class="panel-caption">Các ca học theo thời khóa biểu cá nhân.</p></div><a class="student-text-link" href="{% url 'student:timetable' %}">Chi tiết <span aria-hidden="true">↗</span></a></div>
+      {% if timetable %}<div class="student-week-preview">{% for day in week %}<div class="week-preview-day{% if day.sessions %} has-sessions{% endif %}"><span>{{ day.label }}</span><strong>{{ day.sessions|length }}</strong><small>ca học</small><div class="week-preview-dots" aria-hidden="true">{% for session in day.sessions %}<span></span>{% endfor %}</div></div>{% endfor %}</div>{% else %}<div class="student-empty-state"><span class="stat-icon tint-blue" aria-hidden="true"><span class="icon icon-calendar"></span></span><h3>Chưa có lịch học</h3><p>Thời khóa biểu của bạn sẽ xuất hiện tại đây khi có dữ liệu.</p></div>{% endif %}
+    </section>
+    <section class="panel student-registration-summary" aria-labelledby="your-parking-title"><span class="student-section-tag">GỬI XE CÁ NHÂN</span><h2 class="panel-title" id="your-parking-title">Sẵn sàng cho tuần học</h2><p class="panel-caption">Bạn có <strong>{{ student.registered_count }}</strong> / {{ student.block_count }} block đăng ký đi xe máy.</p><p class="student-registration-note">Kiểm tra từng block để biết những buổi bạn đã đăng ký gửi xe.</p><a class="button button-secondary" href="{% url 'student:registrations' %}">Xem đăng ký của tôi <span aria-hidden="true">→</span></a></section>
+  </div>
+  <p class="student-data-note"><span class="source-dot" aria-hidden="true"></span>Đang hiển thị dữ liệu của sinh viên {{ student.student_id }}.</p>
+{% endblock %}

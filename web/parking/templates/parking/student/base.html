@@ -1,0 +1,51 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173e33">
+  <title>{% block title %}Trang của tôi{% endblock %} | Bãi xe sinh viên</title>
+  <link rel="stylesheet" href="{% static 'parking/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'parking/student.css' %}">
+</head>
+<body class="student-portal">
+  <a class="skip-link" href="#main-content">Đến nội dung</a>
+  <div class="app-shell">
+    <aside class="sidebar student-sidebar">
+      <a class="brand" href="{% url 'student:overview' %}">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span class="brand-copy"><strong>Bãi xe sinh viên</strong><small>Cổng sinh viên</small></span>
+      </a>
+      <nav class="navigation" aria-label="Trang của sinh viên">
+        {% with current=request.resolver_match.url_name %}
+          <a class="nav-link{% if current == 'overview' %} is-current{% endif %}" href="{% url 'student:overview' %}"{% if current == 'overview' %} aria-current="page"{% endif %}><span class="icon icon-grid" aria-hidden="true"></span>Trang của tôi</a>
+          <a class="nav-link{% if current == 'timetable' %} is-current{% endif %}" href="{% url 'student:timetable' %}"{% if current == 'timetable' %} aria-current="page"{% endif %}><span class="icon icon-calendar" aria-hidden="true"></span>Thời khóa biểu</a>
+          <a class="nav-link{% if current == 'registrations' %} is-current{% endif %}" href="{% url 'student:registrations' %}"{% if current == 'registrations' %} aria-current="page"{% endif %}><span class="icon icon-layers" aria-hidden="true"></span>Đăng ký gửi xe</a>
+        {% endwith %}
+      </nav>
+      <div class="student-sidebar-bottom">
+        <div class="student-account">
+          <span class="account-avatar" aria-hidden="true">SV</span>
+          <div><small>Sinh viên đang đăng nhập</small><strong>{{ active_student.student_id }}</strong></div>
+        </div>
+        <form method="post" action="{% url 'student:logout' %}" class="logout-form">
+          {% csrf_token %}
+          <button class="button student-logout" type="submit">Đăng xuất <span aria-hidden="true">↗</span></button>
+        </form>
+        <a class="portal-switch" href="{% url 'sample_data' %}">Xem tổng quan hệ thống <span aria-hidden="true">→</span></a>
+      </div>
+    </aside>
+    <div class="app-content">
+      <header class="topbar">
+        <p class="breadcrumb"><span>Cổng sinh viên</span><span aria-hidden="true">/</span><strong>{% block page_label %}Trang của tôi{% endblock %}</strong></p>
+        <span class="student-session-pill"><span class="source-dot" aria-hidden="true"></span>{{ active_student.student_id }}</span>
+      </header>
+      <main class="main-content student-main" id="main-content">
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="student-footer"><span>Bãi xe sinh viên</span><span>Lịch học và đăng ký của bạn, ở cùng một nơi.</span></footer>
+    </div>
+  </div>
+</body>
+</html>

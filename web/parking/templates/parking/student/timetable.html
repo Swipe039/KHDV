@@ -1,0 +1,14 @@
+{% extends "parking/student/base.html" %}
+{% block title %}Thời khóa biểu của tôi{% endblock %}
+{% block page_label %}Thời khóa biểu{% endblock %}
+{% block content %}
+  <div class="student-page-heading"><div class="page-intro"><p class="student-section-tag">LỊCH HỌC CÁ NHÂN</p><h1 class="page-title">Thời khóa biểu của tôi</h1><p class="page-description">Các ca học trong tuần của sinh viên {{ student.student_id }}.</p></div><span class="student-count-badge"><strong>{{ student.session_count }}</strong> ca học / tuần</span></div>
+  <section class="panel student-week-panel" aria-labelledby="weekly-timetable-title">
+    <div class="panel-header"><div><h2 class="panel-title" id="weekly-timetable-title">Lịch học theo ngày</h2><p class="panel-caption">Mỗi ô thể hiện các ca học có trong thời khóa biểu.</p></div><span class="chart-tag"><span class="legend-dot" aria-hidden="true"></span>Ca học</span></div>
+    {% if timetable %}<div class="student-week-grid">{% for day in week %}<section class="student-day-card{% if day.sessions %} has-sessions{% endif %}" aria-label="{{ day.label }}"><h3>{{ day.label }}</h3><span class="student-day-code">{{ day.day }}</span><div class="student-day-sessions">{% for session in day.sessions %}<span class="student-session">Ca {{ session }}</span>{% empty %}<span class="student-free-day">Không có ca học</span>{% endfor %}</div></section>{% endfor %}</div>{% else %}<div class="student-empty-state"><span class="stat-icon tint-blue" aria-hidden="true"><span class="icon icon-calendar"></span></span><h3>Chưa có thời khóa biểu</h3><p>Hiện chưa có ca học cho mã sinh viên {{ student.student_id }}.</p></div>{% endif %}
+  </section>
+  {% if timetable %}
+    <section class="panel records-panel student-detail-panel" aria-labelledby="timetable-details-title"><div class="panel-header"><div><h2 class="panel-title" id="timetable-details-title">Chi tiết ca học</h2><p class="panel-caption">{{ student.session_count }} ca học trong thời khóa biểu của bạn.</p></div></div><div class="table-scroll" role="region" aria-labelledby="timetable-details-title" tabindex="0"><table class="data-table"><thead><tr><th scope="col">STT</th><th scope="col">Ngày học</th><th scope="col">Ca học</th></tr></thead><tbody>{% for row in timetable %}<tr><td class="student-row-number">{{ forloop.counter }}</td><td>{{ row.day }}</td><td><span class="student-session-inline">Ca {{ row.order }}</span></td></tr>{% endfor %}</tbody></table></div></section>
+  {% endif %}
+  <div class="student-page-bottom"><a class="student-text-link" href="{% url 'student:overview' %}"><span aria-hidden="true">←</span> Trang của tôi</a><a class="student-text-link" href="{% url 'student:registrations' %}">Xem đăng ký gửi xe <span aria-hidden="true">→</span></a></div>
+{% endblock %}
