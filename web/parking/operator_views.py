@@ -16,7 +16,7 @@ from .models import Student
 from .operator_forms import SetupForm, TimetableUploadForm
 from .services import (
     dashboard_data, execute_schedule, get_config, import_timetable,
-    publish_schedule, update_configuration,
+    publish_schedule, reset_schedule, update_configuration,
 )
 
 
@@ -104,6 +104,10 @@ def schedule_view(request):
             elif action == "publish":
                 publish_schedule()
                 messages.success(request, "Đã công bố kết quả cho sinh viên.")
+            elif action == "reset":
+                reset_schedule()
+                messages.success(request, "Đã đặt lại kết quả xếp lịch. Bạn có thể đổi seed và lưu cấu hình mới.")
+                return redirect("operator:setup")
             else:
                 return HttpResponse("Thao tác không hợp lệ.", status=400)
         except (ValueError, RuntimeError) as exc:

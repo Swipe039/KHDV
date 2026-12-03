@@ -1,0 +1,14 @@
+{% if config.schedule_state == 'ready' or config.schedule_state == 'published' %}
+  <details class="panel workflow-reset">
+    <summary>Đặt lại xếp lịch</summary>
+    <p>
+      {% if config.schedule_state == 'published' %}Sinh viên sẽ không còn thấy kết quả đã công bố.{% else %}Kết quả vừa tính sẽ bị xóa.{% endif %}
+      Thời khóa biểu và lựa chọn gửi xe được giữ lại. Bạn có thể đổi seed và chạy lại sau hạn đăng ký.
+    </p>
+    <form method="post" action="{% url 'operator:schedule' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reset">
+      <button class="button button-secondary" type="submit">Xác nhận đặt lại</button>
+    </form>
+  </details>
+{% endif %}

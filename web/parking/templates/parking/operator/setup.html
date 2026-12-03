@@ -15,5 +15,6 @@
 00000002,T3,3</pre><p class="workflow-hint">Chỉ thay thời khóa biểu khi chưa có sinh viên lưu đăng ký. Dữ liệu đã đăng ký được giữ nguyên khi file mới bị từ chối.</p><button type="submit" class="button button-secondary"{% if config.schedule_state != 'idle' %} disabled{% endif %}>Nạp thời khóa biểu</button></form>
   </section>
 </div>
+{% include "parking/operator/reset_schedule.html" %}
 <section class="panel workflow-next"><div><h2>Tiếp theo: kiểm tra nhu cầu</h2><p>Chờ hết hạn, chạy bộ giải, kiểm tra chỉ số và công bố lịch gửi xe.</p></div><a class="button button-primary" href="{% url 'operator:schedule' %}">Điều hành xếp lịch →</a></section>
 {% endblock %}

@@ -229,6 +229,21 @@ def publish_schedule():
     return config
 
 
+@transaction.atomic
+def reset_schedule():
+    updated = Config.objects.filter(pk=1, schedule_state__in=("ready", "published")).update(
+        schedule_state="idle",
+        metrics={},
+        last_error="",
+        computed_at=None,
+        published_at=None,
+    )
+    if not updated:
+        raise RuntimeError("Chỉ có thể đặt lại sau khi bộ giải đã hoàn tất.")
+
+    ParkingRequest.objects.update(permit_status="pending", reason="")
+
+
 def dashboard_data():
     config = get_config()
     solve_input = build_solve_input(config)

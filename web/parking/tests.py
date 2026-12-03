@@ -109,9 +109,63 @@ class OperatorWorkflowTests(TestCase):
         )
         self.assertEqual(get_config().schedule_state, "published")
 
+    def test_reset_unpublishes_results_and_allows_rerun_with_new_seed(self):
+        schedule_url = reverse("operator:schedule")
+        setup_url = reverse("operator:setup")
+        result_url = reverse("student:result")
+        student_client = Client()
+        student_client.force_login(self.student)
+        block_ids = SessionBlock.objects.filter(student_id=self.student.username).values_list("pk", flat=True)
+        register_student_choices(self.student, block_ids)
+        registrations = list(ParkingRequest.objects.order_by("pk").values_list(
+            "session_block_id", "wants_motorbike", "submitted_at"
+        ))
+        deadline = timezone.localtime(timezone.now() - timedelta(minutes=1)).replace(second=0, microsecond=0)
+        Config.objects.filter(pk=1).update(capacity=1, registration_deadline=deadline)
+        self.assertRedirects(self.client.post(schedule_url, {"action": "run"}), schedule_url)
+        self.assertRedirects(self.client.post(schedule_url, {"action": "publish"}), schedule_url)
+        self.assertContains(student_client.get(result_url), "Lịch gửi xe cá nhân")
+        self.assertContains(self.client.get(setup_url), "Đặt lại xếp lịch")
+
+        self.assertRedirects(self.client.post(schedule_url, {"action": "reset"}), setup_url)
+
+        config = get_config()
+        self.assertEqual(config.schedule_state, "idle")
+        self.assertEqual(config.metrics, {})
+        self.assertIsNone(config.computed_at)
+        self.assertIsNone(config.published_at)
+        self.assertEqual(config.registration_deadline, deadline)
+        self.assertEqual(config.capacity, 1)
+        self.assertEqual(list(ParkingRequest.objects.order_by("pk").values_list(
+            "session_block_id", "wants_motorbike", "submitted_at"
+        )), registrations)
+        self.assertFalse(ParkingRequest.objects.exclude(permit_status="pending", reason="").exists())
+        self.assertContains(student_client.get(result_url), "Kết quả chưa được công bố")
+
+        self.assertRedirects(self.client.post(setup_url, {
+            "action": "save", "capacity": "1", "random_seed": "123",
+            "registration_deadline": deadline.strftime("%Y-%m-%dT%H:%M"),
+        }), setup_url)
+        self.assertEqual(get_config().random_seed, 123)
+        self.assertRedirects(self.client.post(schedule_url, {"action": "run"}), schedule_url)
+        self.assertEqual(get_config().schedule_state, "ready")
+
+    def test_reset_is_rejected_while_running_or_by_a_student(self):
+        schedule_url = reverse("operator:schedule")
+        Config.objects.filter(pk=1).update(schedule_state="running")
+        response = self.client.post(schedule_url, {"action": "reset"})
+        self.assertContains(response, "Chỉ có thể đặt lại sau khi bộ giải đã hoàn tất.")
+        self.assertEqual(get_config().schedule_state, "running")
+
+        Config.objects.filter(pk=1).update(schedule_state="published")
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.post(schedule_url, {"action": "reset"}).status_code, 403)
+        self.assertEqual(get_config().schedule_state, "published")
+
     def test_admin_mutations_require_csrf_and_known_action(self):
         protected = Client(enforce_csrf_checks=True)
         protected.force_login(self.staff)
         self.assertEqual(protected.post(reverse("operator:schedule"), {"action": "run"}).status_code, 403)
+        self.assertEqual(protected.post(reverse("operator:schedule"), {"action": "reset"}).status_code, 403)
         self.assertEqual(protected.post(reverse("operator:setup"), {"action": "save"}).status_code, 403)
         self.assertEqual(self.client.post(reverse("operator:schedule"), {"action": "unknown"}).status_code, 400)
