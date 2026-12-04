@@ -199,7 +199,7 @@ def execute_schedule():
             raise ValueError("Cần nạp thời khóa biểu trước khi xếp lịch.")
         solve_input = build_solve_input(config)
     try:
-        result = solve(solve_input, SolveConfig(total_time_limit=0.4, num_workers=1))
+        result = solve(solve_input, SolveConfig(total_time_limit=600, num_workers=0))
         metrics = asdict(compute_metrics(solve_input, result.status))
         if not metrics["feasible"]:
             raise RuntimeError("Bộ giải trả về phương án vượt sức chứa.")
@@ -262,8 +262,13 @@ def dashboard_data():
     rows = []
     for session in Session.objects.all():
         key = f"T{session.weekday}-{session.order_in_day}"
-        rows.append({"session": key, "label": _session_label(key), "day": session.weekday, "order": session.order_in_day,
-                     "demand": demand[key], "capacity": config.capacity, "granted": granted[key],
-                     "width": round(100 * demand[key] / peak), "capacity_width": round(100 * config.capacity / peak)})
-    return {"config": config, "student_count": Student.objects.count(), "block_count": SessionBlock.objects.count(),
-            "request_count": len(solve_input.blocks), "demand": rows, "metrics": config.metrics}
+        rows.append({
+            "label": _session_label(key),
+            "demand": demand[key],
+            "capacity": config.capacity,
+            "granted": granted[key],
+            "demand_width": round(100 * demand[key] / peak),
+            "granted_width": round(100 * granted[key] / peak),
+            "capacity_width": min(99, round(100 * config.capacity / peak)),
+        })
+    return {"config": config, "demand": rows, "metrics": config.metrics}

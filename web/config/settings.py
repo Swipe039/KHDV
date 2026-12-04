@@ -19,9 +19,8 @@ from django.core.exceptions import ImproperlyConfigured
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BASE_DIR.parent
-SAMPLE_DATA_DIR = PROJECT_DIR / "data" / "samples"
+DEFAULT_DATA_DIR = PROJECT_DIR / "data" / "scenarios" / "3_Default_2000"
 
-# Django lives under web/, while the solver and simulator live at the project root.
 if str(PROJECT_DIR) not in sys.path:
     sys.path.insert(0, str(PROJECT_DIR))
 
