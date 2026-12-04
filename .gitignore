@@ -5,6 +5,7 @@ __pycache__/
 
 .env
 db.sqlite3
+/web/staticfiles/
 
 data/generated/
 

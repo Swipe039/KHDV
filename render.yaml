@@ -1,0 +1,28 @@
+databases:
+  - name: khdv-parking-db
+    plan: free
+    region: singapore
+    ipAllowList: []
+
+services:
+  - type: web
+    name: khdv-parking
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: uv sync --locked --no-dev --group deploy && .venv/bin/python web/manage.py collectstatic --noinput
+    startCommand: bash web/start-render.sh
+    healthCheckPath: /login/
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: khdv-parking-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: KHDV_LOAD_DEMO
+        value: "1"
+      - key: KHDV_DEMO_ADMIN_PASSWORD
+        generateValue: true
+      - key: KHDV_DEMO_STUDENT_PASSWORD
+        generateValue: true
