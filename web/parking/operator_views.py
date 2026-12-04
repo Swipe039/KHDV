@@ -1,5 +1,4 @@
 import csv
-import io
 from functools import wraps
 
 from django.contrib import messages
@@ -12,7 +11,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_safe
 
-from .models import Student, TimetableEntry
+from .models import ParkingRequest, SessionBlock, Student, TimetableEntry
 from .operator_forms import SetupForm, TimetableUploadForm
 from .services import (
     dashboard_data, execute_schedule, get_config, import_timetable,
@@ -30,17 +29,6 @@ def staff_required(view):
     return wrapped
 
 
-def _with_chart_widths(data):
-    scale = max(
-        [data["config"].capacity, 1] + [row["demand"] for row in data["demand"]]
-    )
-    for row in data["demand"]:
-        row["demand_width"] = round(100 * row["demand"] / scale)
-        row["granted_width"] = round(100 * row.get("granted", 0) / scale)
-        row["capacity_width"] = min(99, round(100 * row["capacity"] / scale))
-    return data
-
-
 @require_http_methods(["GET", "HEAD", "POST"])
 @staff_required
 def setup_view(request):
@@ -51,7 +39,7 @@ def setup_view(request):
         "random_seed": config.random_seed,
     }
     form = SetupForm(initial=initial)
-    upload_form = None
+    upload_form = TimetableUploadForm()
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "save":
@@ -72,9 +60,8 @@ def setup_view(request):
             upload_form = TimetableUploadForm(request.POST, request.FILES)
             if upload_form.is_valid():
                 try:
-                    text = upload_form.cleaned_data["timetable"].read().decode("utf-8-sig")
-                    summary = import_timetable(io.StringIO(text))
-                except (UnicodeError, ValueError, RuntimeError, csv.Error) as exc:
+                    summary = import_timetable(upload_form.cleaned_data["timetable"])
+                except (ValueError, RuntimeError, csv.Error) as exc:
                     upload_form.add_error(None, str(exc))
                 else:
                     messages.success(
@@ -86,16 +73,18 @@ def setup_view(request):
         else:
             return HttpResponse("Thao tác không hợp lệ.", status=400)
 
-    data = dashboard_data()
-    data.update({
+    return render(request, "parking/operator/setup.html", {
+        "config": config,
+        "student_count": Student.objects.count(),
+        "block_count": SessionBlock.objects.count(),
+        "request_count": ParkingRequest.objects.filter(wants_motorbike=True).count(),
         "form": form,
         "upload_form": upload_form,
         "timetable_preview": TimetableEntry.objects.select_related("session").order_by(
             "session__weekday", "session__order_in_day", "student_id"
         )[:5],
-        "registration_open": timezone.now() <= data["config"].registration_deadline,
+        "registration_open": timezone.now() <= config.registration_deadline,
     })
-    return render(request, "parking/operator/setup.html", data)
 
 
 @require_http_methods(["GET", "HEAD", "POST"])
@@ -121,7 +110,7 @@ def schedule_view(request):
             error = str(exc)
         else:
             return redirect("operator:schedule")
-    data = _with_chart_widths(dashboard_data())
+    data = dashboard_data()
     data.update({"run_error": error, "registration_open": timezone.now() <= data["config"].registration_deadline})
     return render(request, "parking/operator/schedule.html", data)
 

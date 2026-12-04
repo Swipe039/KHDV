@@ -27,7 +27,7 @@
       <div class="student-sidebar-bottom">
         <div class="student-account">
           <span class="account-avatar" aria-hidden="true">SV</span>
-          <strong>{{ active_student.student_id }}</strong>
+          <strong>{{ student.student_id }}</strong>
         </div>
         <form method="post" action="{% url 'student:logout' %}" class="logout-form">
           {% csrf_token %}
@@ -39,7 +39,7 @@
     <div class="app-content">
       <header class="topbar">
         <p class="breadcrumb"><strong>{% block page_label %}Trang của tôi{% endblock %}</strong></p>
-        <span class="student-session-pill"><span class="source-dot" aria-hidden="true"></span>{{ active_student.student_id }}</span>
+        <span class="student-session-pill"><span class="source-dot" aria-hidden="true"></span>{{ student.student_id }}</span>
       </header>
       <main class="main-content student-main" id="main-content">
         {% for message in messages %}<div class="student-notice{% if message.tags == 'error' %} is-error{% endif %}" role="status">{{ message }}</div>{% endfor %}

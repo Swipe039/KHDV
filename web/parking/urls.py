@@ -1,11 +1,11 @@
 from django.urls import include, path
 from django.views.generic import RedirectView
 
-from . import portal_views, student_views
+from . import student_views
 
 
 urlpatterns = [
-    path("", portal_views.home_view, name="sample_data"),
+    path("", student_views.home_view, name="sample_data"),
     path("login/", student_views.login_view, name="login"),
     path("logout/", student_views.logout_view, name="logout"),
     path("student/", include("parking.student_urls")),

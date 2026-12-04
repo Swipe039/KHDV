@@ -5,6 +5,7 @@ import io
 from collections import Counter, defaultdict
 from dataclasses import asdict
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import F, Q
@@ -86,7 +87,7 @@ def _read_timetable(source):
     return sorted(entries)
 
 
-def import_timetable(source):
+def import_timetable(source, *, initial_password=None):
     entries = _read_timetable(source)
     student_ids = sorted({student_id for student_id, _, _ in entries})
     User = get_user_model()
@@ -104,7 +105,10 @@ def import_timetable(source):
             if created or (
                 not user.is_staff and not user.is_superuser and not user.has_usable_password()
             ):
-                user.set_password(code)
+                password = initial_password
+                if password is None and not settings.KHDV_PRODUCTION:
+                    password = code
+                user.set_password(password)
                 user.save(update_fields=["password"])
         pairs = sorted({(day, order) for _, day, order in entries})
         Session.objects.bulk_create([Session(weekday=day, order_in_day=order) for day, order in pairs])
@@ -195,7 +199,7 @@ def execute_schedule():
             raise ValueError("Cần nạp thời khóa biểu trước khi xếp lịch.")
         solve_input = build_solve_input(config)
     try:
-        result = solve(solve_input, SolveConfig(total_time_limit=0.4, num_workers=1))
+        result = solve(solve_input, SolveConfig(total_time_limit=600, num_workers=0))
         metrics = asdict(compute_metrics(solve_input, result.status))
         if not metrics["feasible"]:
             raise RuntimeError("Bộ giải trả về phương án vượt sức chứa.")
@@ -258,8 +262,13 @@ def dashboard_data():
     rows = []
     for session in Session.objects.all():
         key = f"T{session.weekday}-{session.order_in_day}"
-        rows.append({"session": key, "label": _session_label(key), "day": session.weekday, "order": session.order_in_day,
-                     "demand": demand[key], "capacity": config.capacity, "granted": granted[key],
-                     "width": round(100 * demand[key] / peak), "capacity_width": round(100 * config.capacity / peak)})
-    return {"config": config, "student_count": Student.objects.count(), "block_count": SessionBlock.objects.count(),
-            "request_count": len(solve_input.blocks), "demand": rows, "metrics": config.metrics}
+        rows.append({
+            "label": _session_label(key),
+            "demand": demand[key],
+            "capacity": config.capacity,
+            "granted": granted[key],
+            "demand_width": round(100 * demand[key] / peak),
+            "granted_width": round(100 * granted[key] / peak),
+            "capacity_width": min(99, round(100 * config.capacity / peak)),
+        })
+    return {"config": config, "demand": rows, "metrics": config.metrics}

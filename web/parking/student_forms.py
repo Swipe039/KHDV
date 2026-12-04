@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.contrib.auth import authenticate
 
 
@@ -32,6 +33,8 @@ class StudentLoginForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.request = request
         self.user = None
+        if settings.KHDV_PRODUCTION:
+            self.fields["password"].help_text = ""
 
     def clean(self):
         cleaned_data = super().clean()

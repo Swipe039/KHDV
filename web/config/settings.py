@@ -14,30 +14,34 @@ import os
 import sys
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BASE_DIR.parent
-SAMPLE_DATA_DIR = PROJECT_DIR / "data" / "samples"
+DEFAULT_DATA_DIR = PROJECT_DIR / "data" / "scenarios" / "3_Default_2000"
 
-# Django lives under web/, while the solver and simulator live at the project root.
 if str(PROJECT_DIR) not in sys.path:
     sys.path.insert(0, str(PROJECT_DIR))
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+ON_RENDER = os.environ.get("RENDER") == "true"
+KHDV_PRODUCTION = ON_RENDER or os.environ.get("KHDV_PRODUCTION") == "1"
+DEBUG = not KHDV_PRODUCTION
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if KHDV_PRODUCTION:
+        raise ImproperlyConfigured("Set DJANGO_SECRET_KEY for production.")
+    SECRET_KEY = 'django-insecure-&bh@v6f$%hbre1%t%1z8w20(2%*ke0z+szyg7igzf_((z*i@%n'
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-&bh@v6f$%hbre1%t%1z8w20(2%*ke0z+szyg7igzf_((z*i@%n'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
-
-
-
-
+ALLOWED_HOSTS = [
+    host.strip() for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if host.strip()
+]
+render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if render_hostname:
+    ALLOWED_HOSTS.append(render_hostname)
+if KHDV_PRODUCTION and not ALLOWED_HOSTS:
+    raise ImproperlyConfigured("Set the Render hostname or DJANGO_ALLOWED_HOSTS.")
 
 # Application definition
 
@@ -60,6 +64,14 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+if KHDV_PRODUCTION:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS]
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 3600
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 ROOT_URLCONF = 'config.urls'
 
@@ -95,6 +107,15 @@ DATABASES = {
         "NAME": os.environ.get("KHDV_DB_PATH") or BASE_DIR / "db.sqlite3",
     },
 }
+database_url = os.environ.get("DATABASE_URL")
+if database_url:
+    import dj_database_url
+
+    DATABASES["default"] = dj_database_url.parse(
+        database_url, conn_max_age=60, conn_health_checks=True
+    )
+if ON_RENDER and DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
+    raise ImproperlyConfigured("Render requires a PostgreSQL DATABASE_URL.")
 
 
 # Password validation
@@ -131,7 +152,15 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
+if KHDV_PRODUCTION:
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

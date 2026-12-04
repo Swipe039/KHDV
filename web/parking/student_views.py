@@ -2,6 +2,7 @@ from urllib.parse import urlsplit
 
 from django.contrib import messages
 from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -28,6 +29,11 @@ DAY_CODES = {weekday: code for weekday, code, _ in WEEKDAYS}
 
 def _default_destination(user):
     return reverse("operator:setup" if user.is_staff else "student:overview")
+
+
+@login_required
+def home_view(request):
+    return redirect(_default_destination(request.user))
 
 
 def _next_page(request, user):
@@ -76,10 +82,8 @@ def _student_context(request):
     )
     timetable = [
         {
-            "student_id": profile.student_code,
             "weekday": entry.session.weekday,
             "day": DAY_CODES[entry.session.weekday],
-            "day_label": DAY_NAMES[entry.session.weekday],
             "order": entry.session.order_in_day,
         }
         for entry in entries
@@ -91,12 +95,10 @@ def _student_context(request):
         parking_request = getattr(block, "parking_request", None)
         registrations.append({
             "id": block.pk,
-            "block_id": str(block.pk),
             "label": f"{DAY_NAMES[block.start_session.weekday]} · Ca {block.start_session.order_in_day}–{block.end_session.order_in_day}",
             "day_label": DAY_NAMES[block.start_session.weekday],
             "start_order": block.start_session.order_in_day,
             "end_order": block.end_session.order_in_day,
-            "length": block.length,
             "registration": bool(parking_request and parking_request.wants_motorbike),
             # Ready results stay invisible until the operator publishes them.
             "permit_status": parking_request.permit_status if published and parking_request else "pending",
@@ -111,7 +113,6 @@ def _student_context(request):
         "granted_count": sum(row["permit_status"] == "granted" for row in registrations) if published else None,
     }
     return {
-        "active_student": student,
         "student": student,
         "timetable": timetable,
         "registrations": registrations,
@@ -123,7 +124,6 @@ def _student_context(request):
             }
             for weekday, code, label in WEEKDAYS
         ],
-        "config": config,
         "registration_open": config.schedule_state == "idle" and timezone.now() <= config.registration_deadline,
         "results_published": published,
     }
