@@ -1,0 +1,6 @@
+scenario,total_students,reg_students,reg_student_rate,total_blocks,total_vehicle_sessions,mean_demand,peak_demand,capacity,load_rho
+1_very_low,1000,800,0.8,3502,7479,311.62,356,486,0.64
+2_low,1500,1207,0.8047,5290,11349,472.88,554,486,0.97
+3_default,2000,1630,0.815,7164,15533,647.21,733,486,1.33
+4_high,2500,1987,0.7948,8791,18850,785.42,881,486,1.62
+5_very_high,3000,2382,0.794,10499,22610,942.08,1059,486,1.94
